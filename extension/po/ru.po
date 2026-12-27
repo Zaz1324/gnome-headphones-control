@@ -1,0 +1,190 @@
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Left earbud"
+msgstr "Левый наушник"
+
+msgid "Right earbud"
+msgstr "Правый наушник"
+
+msgid "Single tap"
+msgstr "Одно касание"
+
+msgid "Double tap"
+msgstr "Двойное касание"
+
+msgid "Triple tap"
+msgstr "Тройное касание"
+
+msgid "Press and hold"
+msgstr "Удержание"
+
+msgid "None"
+msgstr "Нет"
+
+msgid "Play / pause"
+msgstr "Пуск / пауза"
+
+msgid "Next track"
+msgstr "Следующий трек"
+
+msgid "Previous track"
+msgstr "Предыдущий трек"
+
+msgid "Volume up"
+msgstr "Громче"
+
+msgid "Volume down"
+msgstr "Тише"
+
+msgid "Switch noise mode"
+msgstr "Сменить режим шума"
+
+msgid "Voice assistant"
+msgstr "Голосовой помощник"
+
+msgid "All three modes"
+msgstr "Все три режима"
+
+msgid "ANC ↔ transparency"
+msgstr "ANC ↔ прозрачность"
+
+msgid "ANC ↔ off"
+msgstr "ANC ↔ выкл."
+
+msgid "Transparency ↔ off"
+msgstr "Прозрачность ↔ выкл."
+
+msgid "Next noise mode"
+msgstr "Следующий режим шума"
+
+msgid "Noise cancelling"
+msgstr "Шумоподавление"
+
+msgid "Adaptive mode"
+msgstr "Адаптивный режим"
+
+msgid "Noise control off"
+msgstr "Управление шумом выключено"
+
+msgid "Transparency mode"
+msgstr "Режим прозрачности"
+
+msgid "Connect / disconnect"
+msgstr "Подключить / отключить"
+
+msgid "Press the new keys. Backspace clears the shortcut, Esc cancels."
+msgstr "Нажмите новые клавиши. Backspace удаляет сочетание, Esc отменяет."
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Touch"
+msgstr "Касания"
+
+msgid "Modes that press and hold goes through"
+msgstr "Режимы при удержании"
+
+msgid "Touch controls can only be changed on Redmi Buds for now."
+msgstr "Пока сенсорное управление можно менять только на Redmi Buds."
+
+msgid "Connect the headphones to change their touch controls."
+msgstr "Подключите наушники, чтобы изменить сенсорное управление."
+
+msgid "Shortcuts"
+msgstr "Клавиши"
+
+msgid "Keyboard shortcuts"
+msgstr "Сочетания клавиш"
+
+msgid "Click a row to change it."
+msgstr "Нажмите на строку, чтобы изменить её."
+
+msgid "Appearance"
+msgstr "Внешний вид"
+
+msgid "Show the percentage in the top bar"
+msgstr "Показывать проценты на верхней панели"
+
+msgid "Show battery levels on screen when connecting"
+msgstr "Показывать заряд на экране при подключении"
+
+msgid "Battery history"
+msgstr "История заряда"
+
+msgid "Fills up as you use your headphones."
+msgstr "Заполняется по мере использования наушников."
+
+msgid "Left"
+msgstr "Левый"
+
+msgid "Right"
+msgstr "Правый"
+
+msgid "Case"
+msgstr "Футляр"
+
+msgid "Battery"
+msgstr "Заряд"
+
+msgid "ANC"
+msgstr "ANC"
+
+msgid "Adaptive"
+msgstr "Адаптив."
+
+msgid "Off"
+msgstr "Выкл."
+
+msgid "Ambient"
+msgstr "Прозрачн."
+
+msgid "{n}%"
+msgstr "{n} %"
+
+msgid "just now"
+msgstr "только что"
+
+msgid "{n} min ago"
+msgstr "{n} мин назад"
+
+msgid "{n} h ago"
+msgstr "{n} ч назад"
+
+msgid "{n} d ago"
+msgstr "{n} дн. назад"
+
+msgid "Headphones"
+msgstr "Наушники"
+
+msgid "Headphones settings"
+msgstr "Настройки наушников"
+
+msgid "Connect to {name}"
+msgstr "Подключить {name}"
+
+msgid "Connected"
+msgstr "Подключено"
+
+msgid "Not connected, last seen levels"
+msgstr "Не подключено, последние данные"
+
+msgid "not seen yet"
+msgstr "ещё нет данных"
+
+msgid "charging"
+msgstr "заряжается"
+
+msgid "Connecting…"
+msgstr "Подключение…"
+
+msgid "Could not connect"
+msgstr "Не удалось подключить"
+
+msgid "These headphones do not have this mode"
+msgstr "У этих наушников нет такого режима"
+
+msgid "Headphones not connected"
+msgstr "Наушники не подключены"

@@ -24,7 +24,6 @@ const MODE_NAMES = {
 };
 const LOW = 20;
 const CONFIRM_MS = 3000;     // how long a requested mode may take to be confirmed
-const HEADSET_ICON = Gio.ThemedIcon.new('audio-headphones-symbolic');
 
 const DBUS_PATH = '/org/gnome/Shell/Extensions/RedmiBuds';
 const DBUS_XML = `<node><interface name="org.gnome.Shell.Extensions.RedmiBuds">
@@ -79,6 +78,7 @@ class RedmiHeadphonesToggle extends QuickMenuToggle {
         super._init({title: _('Headphones'), gicon: extension.icon('buds'), visible: false});
         this._device = device;
         this._extension = extension;
+        this._headsetIcon = Gio.ThemedIcon.new('audio-headphones-symbolic');
         this.connect('clicked', () => device.toggleConnection().catch(logError));
 
         this._addLevels();
@@ -165,7 +165,7 @@ class RedmiHeadphonesToggle extends QuickMenuToggle {
 
         const {connected} = device;
         this.title = device.name.replace(/^redmi /i, '');
-        this.gicon = device.single ? HEADSET_ICON : this._extension.icon('buds');
+        this.gicon = device.single ? this._headsetIcon : this._extension.icon('buds');
         this.checked = connected;
         this.subtitle = this._status();
         const mode = device.state?.mode;

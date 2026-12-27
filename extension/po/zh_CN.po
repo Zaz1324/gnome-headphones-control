@@ -1,0 +1,190 @@
+msgid ""
+msgstr ""
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Left earbud"
+msgstr "左耳机"
+
+msgid "Right earbud"
+msgstr "右耳机"
+
+msgid "Single tap"
+msgstr "单击"
+
+msgid "Double tap"
+msgstr "双击"
+
+msgid "Triple tap"
+msgstr "三击"
+
+msgid "Press and hold"
+msgstr "长按"
+
+msgid "None"
+msgstr "无"
+
+msgid "Play / pause"
+msgstr "播放 / 暂停"
+
+msgid "Next track"
+msgstr "下一首"
+
+msgid "Previous track"
+msgstr "上一首"
+
+msgid "Volume up"
+msgstr "增大音量"
+
+msgid "Volume down"
+msgstr "减小音量"
+
+msgid "Switch noise mode"
+msgstr "切换降噪模式"
+
+msgid "Voice assistant"
+msgstr "语音助手"
+
+msgid "All three modes"
+msgstr "全部三种模式"
+
+msgid "ANC ↔ transparency"
+msgstr "降噪 ↔ 通透"
+
+msgid "ANC ↔ off"
+msgstr "降噪 ↔ 关闭"
+
+msgid "Transparency ↔ off"
+msgstr "通透 ↔ 关闭"
+
+msgid "Next noise mode"
+msgstr "下一个降噪模式"
+
+msgid "Noise cancelling"
+msgstr "主动降噪"
+
+msgid "Adaptive mode"
+msgstr "自适应模式"
+
+msgid "Noise control off"
+msgstr "噪声控制已关闭"
+
+msgid "Transparency mode"
+msgstr "通透模式"
+
+msgid "Connect / disconnect"
+msgstr "连接 / 断开"
+
+msgid "Press the new keys. Backspace clears the shortcut, Esc cancels."
+msgstr "请按下新的按键。Backspace 清除快捷键，Esc 取消。"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Touch"
+msgstr "触控"
+
+msgid "Modes that press and hold goes through"
+msgstr "长按时切换的模式"
+
+msgid "Touch controls can only be changed on Redmi Buds for now."
+msgstr "目前仅 Redmi Buds 支持更改触控操作。"
+
+msgid "Connect the headphones to change their touch controls."
+msgstr "连接耳机后可更改触控操作。"
+
+msgid "Shortcuts"
+msgstr "快捷键"
+
+msgid "Keyboard shortcuts"
+msgstr "键盘快捷键"
+
+msgid "Click a row to change it."
+msgstr "点击一行即可更改。"
+
+msgid "Appearance"
+msgstr "外观"
+
+msgid "Show the percentage in the top bar"
+msgstr "在顶栏显示百分比"
+
+msgid "Show battery levels on screen when connecting"
+msgstr "连接时在屏幕上显示电量"
+
+msgid "Battery history"
+msgstr "电量记录"
+
+msgid "Fills up as you use your headphones."
+msgstr "使用耳机时会逐渐积累记录。"
+
+msgid "Left"
+msgstr "左"
+
+msgid "Right"
+msgstr "右"
+
+msgid "Case"
+msgstr "充电盒"
+
+msgid "Battery"
+msgstr "电量"
+
+msgid "ANC"
+msgstr "降噪"
+
+msgid "Adaptive"
+msgstr "自适应"
+
+msgid "Off"
+msgstr "关闭"
+
+msgid "Ambient"
+msgstr "通透"
+
+msgid "{n}%"
+msgstr "{n}%"
+
+msgid "just now"
+msgstr "刚刚"
+
+msgid "{n} min ago"
+msgstr "{n} 分钟前"
+
+msgid "{n} h ago"
+msgstr "{n} 小时前"
+
+msgid "{n} d ago"
+msgstr "{n} 天前"
+
+msgid "Headphones"
+msgstr "耳机"
+
+msgid "Headphones settings"
+msgstr "耳机设置"
+
+msgid "Connect to {name}"
+msgstr "连接到 {name}"
+
+msgid "Connected"
+msgstr "已连接"
+
+msgid "Not connected, last seen levels"
+msgstr "未连接，显示上次电量"
+
+msgid "not seen yet"
+msgstr "暂无数据"
+
+msgid "charging"
+msgstr "充电中"
+
+msgid "Connecting…"
+msgstr "正在连接…"
+
+msgid "Could not connect"
+msgstr "无法连接"
+
+msgid "These headphones do not have this mode"
+msgstr "此耳机没有该模式"
+
+msgid "Headphones not connected"
+msgstr "耳机未连接"

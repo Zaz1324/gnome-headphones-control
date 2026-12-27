@@ -1,0 +1,190 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Left earbud"
+msgstr "左イヤホン"
+
+msgid "Right earbud"
+msgstr "右イヤホン"
+
+msgid "Single tap"
+msgstr "1回タップ"
+
+msgid "Double tap"
+msgstr "2回タップ"
+
+msgid "Triple tap"
+msgstr "3回タップ"
+
+msgid "Press and hold"
+msgstr "長押し"
+
+msgid "None"
+msgstr "なし"
+
+msgid "Play / pause"
+msgstr "再生 / 一時停止"
+
+msgid "Next track"
+msgstr "次の曲"
+
+msgid "Previous track"
+msgstr "前の曲"
+
+msgid "Volume up"
+msgstr "音量を上げる"
+
+msgid "Volume down"
+msgstr "音量を下げる"
+
+msgid "Switch noise mode"
+msgstr "ノイズモードを切り替え"
+
+msgid "Voice assistant"
+msgstr "音声アシスタント"
+
+msgid "All three modes"
+msgstr "3つのモードすべて"
+
+msgid "ANC ↔ transparency"
+msgstr "ANC ↔ 外音取り込み"
+
+msgid "ANC ↔ off"
+msgstr "ANC ↔ オフ"
+
+msgid "Transparency ↔ off"
+msgstr "外音取り込み ↔ オフ"
+
+msgid "Next noise mode"
+msgstr "次のノイズモード"
+
+msgid "Noise cancelling"
+msgstr "ノイズキャンセリング"
+
+msgid "Adaptive mode"
+msgstr "アダプティブモード"
+
+msgid "Noise control off"
+msgstr "ノイズコントロールオフ"
+
+msgid "Transparency mode"
+msgstr "外音取り込みモード"
+
+msgid "Connect / disconnect"
+msgstr "接続 / 切断"
+
+msgid "Press the new keys. Backspace clears the shortcut, Esc cancels."
+msgstr "新しいキーを押してください。Backspace で消去、Esc でキャンセルします。"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Touch"
+msgstr "タッチ"
+
+msgid "Modes that press and hold goes through"
+msgstr "長押しで切り替えるモード"
+
+msgid "Touch controls can only be changed on Redmi Buds for now."
+msgstr "タッチ操作を変更できるのは今のところ Redmi Buds のみです。"
+
+msgid "Connect the headphones to change their touch controls."
+msgstr "タッチ操作を変更するにはヘッドホンを接続してください。"
+
+msgid "Shortcuts"
+msgstr "ショートカット"
+
+msgid "Keyboard shortcuts"
+msgstr "キーボードショートカット"
+
+msgid "Click a row to change it."
+msgstr "行をクリックすると変更できます。"
+
+msgid "Appearance"
+msgstr "外観"
+
+msgid "Show the percentage in the top bar"
+msgstr "トップバーにパーセントを表示"
+
+msgid "Show battery levels on screen when connecting"
+msgstr "接続時に画面にバッテリー残量を表示"
+
+msgid "Battery history"
+msgstr "バッテリー履歴"
+
+msgid "Fills up as you use your headphones."
+msgstr "ヘッドホンを使うと記録されていきます。"
+
+msgid "Left"
+msgstr "左"
+
+msgid "Right"
+msgstr "右"
+
+msgid "Case"
+msgstr "ケース"
+
+msgid "Battery"
+msgstr "バッテリー"
+
+msgid "ANC"
+msgstr "ANC"
+
+msgid "Adaptive"
+msgstr "自動調整"
+
+msgid "Off"
+msgstr "オフ"
+
+msgid "Ambient"
+msgstr "外音"
+
+msgid "{n}%"
+msgstr "{n}%"
+
+msgid "just now"
+msgstr "たった今"
+
+msgid "{n} min ago"
+msgstr "{n}分前"
+
+msgid "{n} h ago"
+msgstr "{n}時間前"
+
+msgid "{n} d ago"
+msgstr "{n}日前"
+
+msgid "Headphones"
+msgstr "ヘッドホン"
+
+msgid "Headphones settings"
+msgstr "ヘッドホンの設定"
+
+msgid "Connect to {name}"
+msgstr "{name} に接続"
+
+msgid "Connected"
+msgstr "接続済み"
+
+msgid "Not connected, last seen levels"
+msgstr "未接続、最後に確認した残量"
+
+msgid "not seen yet"
+msgstr "記録なし"
+
+msgid "charging"
+msgstr "充電中"
+
+msgid "Connecting…"
+msgstr "接続中…"
+
+msgid "Could not connect"
+msgstr "接続できませんでした"
+
+msgid "These headphones do not have this mode"
+msgstr "このヘッドホンにはこのモードがありません"
+
+msgid "Headphones not connected"
+msgstr "ヘッドホンが接続されていません"

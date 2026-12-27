@@ -69,7 +69,7 @@ değer gösterilir.
 | `extension/helper/budsd.py` | Bağlantı, geçmiş, komutlar |
 | `extension/helper/drivers/` | Her marka için bir sürücü |
 
-Eklenti sistem diline göre Türkçe ya da İngilizce görünür; çeviriler `extension/po/` içindedir.
+Eklenti cihazın diline uyar: Türkçe, İngilizce ve dokuz dil daha. Diğer dillerde İngilizce görünür. Çeviriler `extension/po/` içindedir.
 
 Yeni marka eklemek: `drivers/base.py` içindeki `Driver` sınıfından türet, `drivers/__init__.py`
 listesine ekle. Test: `python3 -m unittest discover -s tests`.

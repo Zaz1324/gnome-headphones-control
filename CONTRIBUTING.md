@@ -21,7 +21,7 @@ Only the Redmi Buds 6 Lite has been tested on real hardware, so every report is 
 The extension keeps the channel busy, so turn it off first, then run the helper by hand:
 
 ```bash
-gnome-extensions disable redmi-buds@omar.local
+gnome-extensions disable headphones-control@zaz1324.github.io
 bluetoothctl devices Connected
 python3 extension/helper/budsd.py AA:BB:CC:DD:EE:FF "Headphone name" --status
 ```
@@ -38,7 +38,8 @@ For interface changes run `./install.sh`, then log out and back in.
 
 ## Adding a language
 
-Copy `extension/po/tr.po` to `extension/po/<language code>.po` and translate the `msgstr` lines.
+The interface follows the system language. Copy `extension/po/tr.po` to `extension/po/<language code>.po`
+and translate the `msgstr` lines, or correct an existing file.
 Keep placeholders such as `{n}` and `{name}`. The tests tell you if a text is missing.
 
 ## Rules

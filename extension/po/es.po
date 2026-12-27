@@ -1,0 +1,190 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Left earbud"
+msgstr "Auricular izquierdo"
+
+msgid "Right earbud"
+msgstr "Auricular derecho"
+
+msgid "Single tap"
+msgstr "Un toque"
+
+msgid "Double tap"
+msgstr "Dos toques"
+
+msgid "Triple tap"
+msgstr "Tres toques"
+
+msgid "Press and hold"
+msgstr "Mantener pulsado"
+
+msgid "None"
+msgstr "Ninguno"
+
+msgid "Play / pause"
+msgstr "Reproducir / pausar"
+
+msgid "Next track"
+msgstr "Pista siguiente"
+
+msgid "Previous track"
+msgstr "Pista anterior"
+
+msgid "Volume up"
+msgstr "Subir volumen"
+
+msgid "Volume down"
+msgstr "Bajar volumen"
+
+msgid "Switch noise mode"
+msgstr "Cambiar modo de ruido"
+
+msgid "Voice assistant"
+msgstr "Asistente de voz"
+
+msgid "All three modes"
+msgstr "Los tres modos"
+
+msgid "ANC ↔ transparency"
+msgstr "ANC ↔ transparencia"
+
+msgid "ANC ↔ off"
+msgstr "ANC ↔ desactivado"
+
+msgid "Transparency ↔ off"
+msgstr "Transparencia ↔ desactivado"
+
+msgid "Next noise mode"
+msgstr "Siguiente modo de ruido"
+
+msgid "Noise cancelling"
+msgstr "Cancelación de ruido"
+
+msgid "Adaptive mode"
+msgstr "Modo adaptativo"
+
+msgid "Noise control off"
+msgstr "Control de ruido desactivado"
+
+msgid "Transparency mode"
+msgstr "Modo transparencia"
+
+msgid "Connect / disconnect"
+msgstr "Conectar / desconectar"
+
+msgid "Press the new keys. Backspace clears the shortcut, Esc cancels."
+msgstr "Pulsa las teclas nuevas. Retroceso borra el atajo, Esc cancela."
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Touch"
+msgstr "Toques"
+
+msgid "Modes that press and hold goes through"
+msgstr "Modos al mantener pulsado"
+
+msgid "Touch controls can only be changed on Redmi Buds for now."
+msgstr "Por ahora los controles táctiles solo se pueden cambiar en los Redmi Buds."
+
+msgid "Connect the headphones to change their touch controls."
+msgstr "Conecta los auriculares para cambiar sus controles táctiles."
+
+msgid "Shortcuts"
+msgstr "Atajos"
+
+msgid "Keyboard shortcuts"
+msgstr "Atajos de teclado"
+
+msgid "Click a row to change it."
+msgstr "Haz clic en una fila para cambiarla."
+
+msgid "Appearance"
+msgstr "Apariencia"
+
+msgid "Show the percentage in the top bar"
+msgstr "Mostrar el porcentaje en la barra superior"
+
+msgid "Show battery levels on screen when connecting"
+msgstr "Mostrar la batería en pantalla al conectar"
+
+msgid "Battery history"
+msgstr "Historial de batería"
+
+msgid "Fills up as you use your headphones."
+msgstr "Se irá llenando a medida que uses los auriculares."
+
+msgid "Left"
+msgstr "Izquierdo"
+
+msgid "Right"
+msgstr "Derecho"
+
+msgid "Case"
+msgstr "Estuche"
+
+msgid "Battery"
+msgstr "Batería"
+
+msgid "ANC"
+msgstr "ANC"
+
+msgid "Adaptive"
+msgstr "Adaptativo"
+
+msgid "Off"
+msgstr "Apagado"
+
+msgid "Ambient"
+msgstr "Ambiente"
+
+msgid "{n}%"
+msgstr "{n} %"
+
+msgid "just now"
+msgstr "ahora mismo"
+
+msgid "{n} min ago"
+msgstr "hace {n} min"
+
+msgid "{n} h ago"
+msgstr "hace {n} h"
+
+msgid "{n} d ago"
+msgstr "hace {n} d"
+
+msgid "Headphones"
+msgstr "Auriculares"
+
+msgid "Headphones settings"
+msgstr "Ajustes de auriculares"
+
+msgid "Connect to {name}"
+msgstr "Conectar a {name}"
+
+msgid "Connected"
+msgstr "Conectado"
+
+msgid "Not connected, last seen levels"
+msgstr "Sin conexión, últimos niveles vistos"
+
+msgid "not seen yet"
+msgstr "aún sin datos"
+
+msgid "charging"
+msgstr "cargando"
+
+msgid "Connecting…"
+msgstr "Conectando…"
+
+msgid "Could not connect"
+msgstr "No se pudo conectar"
+
+msgid "These headphones do not have this mode"
+msgstr "Estos auriculares no tienen este modo"
+
+msgid "Headphones not connected"
+msgstr "Auriculares no conectados"

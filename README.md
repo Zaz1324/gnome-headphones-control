@@ -83,7 +83,9 @@ This extension covers battery and noise control. For more, see [LibrePods](https
 [OpenFreebuds](https://github.com/melianmiko/OpenFreebuds) (Huawei).
 
 ### Which languages does it speak?
-English and Turkish, following the system language. To add one, translate `extension/po/tr.po` into a new file.
+It follows the system language: English, Arabic, Chinese (Simplified), French, German, Italian, Japanese, Portuguese,
+Russian, Spanish and Turkish, and English everywhere else. Apart from Turkish, the translations have not been checked
+by native speakers yet; corrections in `extension/po/` are welcome.
 
 ## How it works
 

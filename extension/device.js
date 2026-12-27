@@ -15,13 +15,15 @@ const RESTART_SECONDS = [4, 10, 30, 60];    // then settle for BlueZ's own batte
 Gio._promisify(Gio.DBusObjectManagerClient, 'new_for_bus');
 Gio._promisify(Gio.DBusProxy.prototype, 'call');
 Gio._promisify(Gio.DataInputStream.prototype, 'read_line_async');
+Gio._promisify(Gio.File.prototype, 'load_contents_async');
 
-export function readLastLevels() {
+async function readLastLevels(cancellable) {
     const path = GLib.build_filenamev([GLib.get_user_state_dir(), 'redmi-buds', 'last.json']);
     try {
-        return JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1]));
+        const [bytes] = await Gio.File.new_for_path(path).load_contents_async(cancellable);
+        return JSON.parse(new TextDecoder().decode(bytes));
     } catch {
-        return {};
+        return {};      // nothing recorded yet
     }
 }
 
@@ -34,7 +36,7 @@ export class Headphones extends EventEmitter {
         this._settings = settings;
         this._helperPath = helperPath;
         this._cancellable = new Gio.Cancellable();
-        this._last = readLastLevels();
+        this._last = {};
         this._connectedNow = new Set();
         this.others = [];
         this.state = null;
@@ -67,6 +69,7 @@ export class Headphones extends EventEmitter {
     }
 
     async _start() {
+        this._last = await readLastLevels(this._cancellable);
         this._manager = await Gio.DBusObjectManagerClient.new_for_bus(
             Gio.BusType.SYSTEM, Gio.DBusObjectManagerClientFlags.DO_NOT_AUTO_START,
             'org.bluez', '/', null, this._cancellable);
@@ -157,8 +160,16 @@ export class Headphones extends EventEmitter {
         const args = ['python3', this._helperPath, this._address, this.name, uuids.join(',')];
         if (this._restarts > RESTART_SECONDS.length)
             args.push('--basic');
-        const process = Gio.Subprocess.new(args,
-            Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_PIPE);
+        let process;
+        try {
+            process = Gio.Subprocess.new(args,
+                Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_PIPE);
+        } catch (e) {
+            this._report(e);        // no Python: BlueZ's level is still worth showing
+            this._restarts++;
+            this._forwardLevel();
+            return;
+        }
         this._helper = process;
         this._forwarded = undefined;
         this._forwardLevel();

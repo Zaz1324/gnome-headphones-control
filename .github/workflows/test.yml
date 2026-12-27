@@ -21,3 +21,4 @@ jobs:
           glib-compile-schemas --strict --dry-run extension/schemas
           sh -n install.sh
           python3 -m json.tool extension/metadata.json
+          python3 tools/pack.py

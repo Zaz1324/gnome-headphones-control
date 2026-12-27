@@ -1,0 +1,190 @@
+msgid ""
+msgstr ""
+"Language: ar\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Left earbud"
+msgstr "السماعة اليسرى"
+
+msgid "Right earbud"
+msgstr "السماعة اليمنى"
+
+msgid "Single tap"
+msgstr "لمسة واحدة"
+
+msgid "Double tap"
+msgstr "لمستان"
+
+msgid "Triple tap"
+msgstr "ثلاث لمسات"
+
+msgid "Press and hold"
+msgstr "ضغط مطوّل"
+
+msgid "None"
+msgstr "بدون"
+
+msgid "Play / pause"
+msgstr "تشغيل / إيقاف مؤقت"
+
+msgid "Next track"
+msgstr "المقطع التالي"
+
+msgid "Previous track"
+msgstr "المقطع السابق"
+
+msgid "Volume up"
+msgstr "رفع الصوت"
+
+msgid "Volume down"
+msgstr "خفض الصوت"
+
+msgid "Switch noise mode"
+msgstr "تبديل وضع الضوضاء"
+
+msgid "Voice assistant"
+msgstr "المساعد الصوتي"
+
+msgid "All three modes"
+msgstr "الأوضاع الثلاثة"
+
+msgid "ANC ↔ transparency"
+msgstr "عزل ↔ شفافية"
+
+msgid "ANC ↔ off"
+msgstr "عزل ↔ إيقاف"
+
+msgid "Transparency ↔ off"
+msgstr "شفافية ↔ إيقاف"
+
+msgid "Next noise mode"
+msgstr "وضع الضوضاء التالي"
+
+msgid "Noise cancelling"
+msgstr "عزل الضوضاء"
+
+msgid "Adaptive mode"
+msgstr "الوضع التكيّفي"
+
+msgid "Noise control off"
+msgstr "التحكم بالضوضاء متوقف"
+
+msgid "Transparency mode"
+msgstr "وضع الشفافية"
+
+msgid "Connect / disconnect"
+msgstr "اتصال / قطع الاتصال"
+
+msgid "Press the new keys. Backspace clears the shortcut, Esc cancels."
+msgstr "اضغط المفاتيح الجديدة. Backspace يمسح الاختصار و Esc يلغي."
+
+msgid "Cancel"
+msgstr "إلغاء"
+
+msgid "Touch"
+msgstr "اللمس"
+
+msgid "Modes that press and hold goes through"
+msgstr "أوضاع الضغط المطوّل"
+
+msgid "Touch controls can only be changed on Redmi Buds for now."
+msgstr "يمكن تغيير التحكم باللمس في Redmi Buds فقط حاليًا."
+
+msgid "Connect the headphones to change their touch controls."
+msgstr "صِل السماعات لتغيير التحكم باللمس."
+
+msgid "Shortcuts"
+msgstr "الاختصارات"
+
+msgid "Keyboard shortcuts"
+msgstr "اختصارات لوحة المفاتيح"
+
+msgid "Click a row to change it."
+msgstr "انقر على سطر لتغييره."
+
+msgid "Appearance"
+msgstr "المظهر"
+
+msgid "Show the percentage in the top bar"
+msgstr "إظهار النسبة في الشريط العلوي"
+
+msgid "Show battery levels on screen when connecting"
+msgstr "إظهار البطارية على الشاشة عند الاتصال"
+
+msgid "Battery history"
+msgstr "سجل البطارية"
+
+msgid "Fills up as you use your headphones."
+msgstr "يمتلئ مع استخدامك للسماعات."
+
+msgid "Left"
+msgstr "اليسرى"
+
+msgid "Right"
+msgstr "اليمنى"
+
+msgid "Case"
+msgstr "العلبة"
+
+msgid "Battery"
+msgstr "البطارية"
+
+msgid "ANC"
+msgstr "عزل"
+
+msgid "Adaptive"
+msgstr "تكيّفي"
+
+msgid "Off"
+msgstr "إيقاف"
+
+msgid "Ambient"
+msgstr "شفافية"
+
+msgid "{n}%"
+msgstr "{n}%"
+
+msgid "just now"
+msgstr "الآن"
+
+msgid "{n} min ago"
+msgstr "قبل {n} د"
+
+msgid "{n} h ago"
+msgstr "قبل {n} س"
+
+msgid "{n} d ago"
+msgstr "قبل {n} ي"
+
+msgid "Headphones"
+msgstr "السماعات"
+
+msgid "Headphones settings"
+msgstr "إعدادات السماعات"
+
+msgid "Connect to {name}"
+msgstr "الاتصال بـ {name}"
+
+msgid "Connected"
+msgstr "متصل"
+
+msgid "Not connected, last seen levels"
+msgstr "غير متصل، آخر قيم مسجلة"
+
+msgid "not seen yet"
+msgstr "لا بيانات بعد"
+
+msgid "charging"
+msgstr "قيد الشحن"
+
+msgid "Connecting…"
+msgstr "جارٍ الاتصال…"
+
+msgid "Could not connect"
+msgstr "تعذّر الاتصال"
+
+msgid "These headphones do not have this mode"
+msgstr "هذا الوضع غير متوفر في هذه السماعات"
+
+msgid "Headphones not connected"
+msgstr "السماعات غير متصلة"
