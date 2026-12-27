@@ -2,6 +2,7 @@
 // Follows paired headphones in BlueZ and runs the helper while one is connected.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
 
 const DEVICE = 'org.bluez.Device1';
@@ -47,7 +48,7 @@ export class Headphones extends EventEmitter {
     }
 
     get name() {
-        return property(this._proxy, 'Alias') ?? 'Kulaklık';
+        return property(this._proxy, 'Alias') ?? _('Headphones');
     }
 
     get connected() {
@@ -270,7 +271,7 @@ export class Headphones extends EventEmitter {
 
     _report(error) {
         if (!error.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-            console.warn(`Kulaklık: ${error.message}`);
+            console.warn(`Headphones Control: ${error.message}`);
     }
 
     destroy() {

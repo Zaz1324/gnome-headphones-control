@@ -1,8 +1,10 @@
 {
   "uuid": "redmi-buds@omar.local",
-  "name": "Kulaklık",
-  "description": "Bluetooth kulaklıklar için hızlı ayarlarda şarj ve gürültü modu.",
+  "name": "Headphones Control",
+  "description": "Battery levels and noise cancelling for Bluetooth headphones and earbuds in quick settings: AirPods, Galaxy Buds, Sony, Soundcore, Nothing, Huawei, Redmi Buds and more.",
   "shell-version": ["49", "50"],
   "settings-schema": "org.gnome.shell.extensions.redmi-buds",
-  "version-name": "2.0"
+  "gettext-domain": "headphones-control",
+  "url": "https://github.com/Zaz1324/gnome-headphones-control",
+  "version-name": "2.1"
 }

@@ -1,0 +1,23 @@
+name: Headphone report
+description: A model works, does not work, or is missing from the list
+labels: [headphones]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Brand and model
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works?
+      options:
+        - label: Battery
+        - label: Noise modes
+        - label: Connect / disconnect
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: If you know an open-source project that documents the protocol, add its address and license. Leave out the Bluetooth address.

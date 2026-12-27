@@ -1,44 +1,49 @@
-# Katkıda bulunmak
+# Contributing
 
-Herkes katkı gönderebilir: hata düzeltmesi, yeni kulaklık, çeviri, belge. Türkçe ya da İngilizce yazabilirsin.
-*Contributions are welcome in Turkish or English.*
+Everyone can contribute: bug fixes, new headphones, translations, documentation.
+English is preferred, Turkish is fine too. *Türkçe de yazabilirsin.*
 
-## Kod göndermek
+## Sending code
 
-1. Depoyu fork'la ve bir dal aç: `git switch -c duzeltme`
-2. Değişikliğini yap, testleri çalıştır: `python3 -m unittest discover -s tests`
-3. Dalını kendi fork'una gönder ve `main` dalına pull request aç.
+1. Fork the repository and create a branch: `git switch -c my-fix`
+2. Make your change and run the tests: `python3 -m unittest discover -s tests`
+3. Push the branch to your fork and open a pull request against `main`.
 
-`main` dalına kimse doğrudan yazamaz. Her öneri otomatik testten geçer ve proje sahibi
-([Zaz1324](https://github.com/Zaz1324)) onaylayınca eklenir.
+Nobody else writes to `main` directly. Every pull request goes through the automatic tests and is merged
+once the owner ([Zaz1324](https://github.com/Zaz1324)) approves it.
 
-Kod yazmadan da yardım edebilirsin: kulaklığının çalışıp çalışmadığını
-[bildir](https://github.com/Zaz1324/kulaklik-gnome/issues/new/choose). Redmi Buds 6 Lite dışındaki modeller
-henüz gerçek cihazda denenmedi, bu yüzden her sonuç işe yarar.
+You can help without writing code:
+[report how your headphones do](https://github.com/Zaz1324/gnome-headphones-control/issues/new/choose).
+Only the Redmi Buds 6 Lite has been tested on real hardware, so every report is useful.
 
-## Denemek
+## Trying it out
 
-Eklenti kanalı tuttuğu için önce onu kapat, sonra yardımcıyı elle çalıştır:
+The extension keeps the channel busy, so turn it off first, then run the helper by hand:
 
 ```bash
 gnome-extensions disable redmi-buds@omar.local
 bluetoothctl devices Connected
-python3 extension/helper/budsd.py AA:BB:CC:DD:EE:FF "Kulaklık adı" --status
+python3 extension/helper/budsd.py AA:BB:CC:DD:EE:FF "Headphone name" --status
 ```
 
-Arayüz değişiklikleri için `./install.sh` çalıştır, oturumu kapatıp aç.
+For interface changes run `./install.sh`, then log out and back in.
 
-## Yeni bir marka eklemek
+## Adding a brand
 
-1. `extension/helper/drivers/` içine bir dosya ekle ve `base.py` içindeki `Driver` sınıfından türet.
-   En kısa örnek: `moondrop.py`.
-2. Sınıfı `drivers/__init__.py` içindeki `BRANDS` listesine ekle.
-3. `tests/` içine, mümkünse gerçek cihazdan kaydedilmiş verilerle test ekle.
-4. Modeli `README.md` tablosuna yaz. Denemediysen belirt.
+1. Add a file to `extension/helper/drivers/` with a subclass of `Driver` from `base.py`.
+   The shortest example is `moondrop.py`.
+2. Add the class to `BRANDS` in `drivers/__init__.py`.
+3. Add tests to `tests/`, with data recorded from a real device if you can.
+4. Add the model to the table in `README.md`. Say so if you could not try it.
 
-## Kurallar
+## Adding a language
 
-- Yardımcı yalnızca Python standart kütüphanesini kullanır, eklenti internete bağlanmaz.
-- Başka projeden alınan kodun lisansı AGPL-3.0 ile uyumlu olmalı (GPL-3.0, AGPL-3.0, MIT, BSD, Apache-2.0)
-  ve kaynağı `CREDITS.md` dosyasında yazmalı.
-- Gönderdiğin kod AGPL-3.0-or-later ile yayımlanır.
+Copy `extension/po/tr.po` to `extension/po/<language code>.po` and translate the `msgstr` lines.
+Keep placeholders such as `{n}` and `{name}`. The tests tell you if a text is missing.
+
+## Rules
+
+- The helper uses only the Python standard library, and the extension never goes online.
+- Code taken from other projects needs a license compatible with AGPL-3.0 (GPL-3.0, AGPL-3.0, MIT, BSD,
+  Apache-2.0) and an entry in `CREDITS.md`.
+- Your contribution is published under AGPL-3.0-or-later.

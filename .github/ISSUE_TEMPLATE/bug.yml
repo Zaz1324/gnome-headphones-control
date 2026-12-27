@@ -1,32 +1,32 @@
-name: Hata bildir / Bug report
-description: Bir şey çalışmıyor
+name: Bug report
+description: Something does not work
 labels: [bug]
 body:
   - type: input
     id: headphones
     attributes:
-      label: Kulaklık modeli
+      label: Headphone model
       placeholder: Sony WH-1000XM4
     validations:
       required: true
   - type: input
     id: system
     attributes:
-      label: Dağıtım ve GNOME sürümü
+      label: Distribution and GNOME version
       placeholder: Ubuntu 26.04, GNOME 50
     validations:
       required: true
   - type: textarea
     id: problem
     attributes:
-      label: Ne oldu, ne bekliyordun?
+      label: What happened, and what did you expect?
     validations:
       required: true
   - type: textarea
     id: log
     attributes:
-      label: Kayıt
+      label: Log
       description: |
-        `journalctl --user -b | grep -E "budsd|Kulaklık"` çıktısı.
-        Göndermeden önce kulaklığının Bluetooth adresini (AA:BB:CC:DD:EE:FF) sil.
+        Output of `journalctl --user -b | grep -E "budsd|Headphones Control"`.
+        Remove the Bluetooth address of your headphones (AA:BB:CC:DD:EE:FF) before sending.
       render: text
