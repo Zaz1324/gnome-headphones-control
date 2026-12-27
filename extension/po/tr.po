@@ -1,0 +1,190 @@
+msgid ""
+msgstr ""
+"Language: tr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Left earbud"
+msgstr "Sol kulaklık"
+
+msgid "Right earbud"
+msgstr "Sağ kulaklık"
+
+msgid "Single tap"
+msgstr "Tek dokunma"
+
+msgid "Double tap"
+msgstr "Çift dokunma"
+
+msgid "Triple tap"
+msgstr "Üç dokunma"
+
+msgid "Press and hold"
+msgstr "Basılı tutma"
+
+msgid "None"
+msgstr "Hiçbiri"
+
+msgid "Play / pause"
+msgstr "Oynat / duraklat"
+
+msgid "Next track"
+msgstr "Sonraki şarkı"
+
+msgid "Previous track"
+msgstr "Önceki şarkı"
+
+msgid "Volume up"
+msgstr "Sesi aç"
+
+msgid "Volume down"
+msgstr "Sesi kıs"
+
+msgid "Switch noise mode"
+msgstr "Gürültü modunu değiştir"
+
+msgid "Voice assistant"
+msgstr "Sesli asistan"
+
+msgid "All three modes"
+msgstr "Üç mod arasında"
+
+msgid "ANC ↔ transparency"
+msgstr "Engelleme ↔ şeffaf"
+
+msgid "ANC ↔ off"
+msgstr "Engelleme ↔ normal"
+
+msgid "Transparency ↔ off"
+msgstr "Şeffaf ↔ normal"
+
+msgid "Next noise mode"
+msgstr "Sıradaki moda geç"
+
+msgid "Noise cancelling"
+msgstr "Gürültü engelleme"
+
+msgid "Adaptive mode"
+msgstr "Uyarlamalı mod"
+
+msgid "Noise control off"
+msgstr "Normal mod"
+
+msgid "Transparency mode"
+msgstr "Şeffaf mod"
+
+msgid "Connect / disconnect"
+msgstr "Bağlan / bağlantıyı kes"
+
+msgid "Press the new keys. Backspace clears the shortcut, Esc cancels."
+msgstr "Yeni tuşlara bas. Silmek için Backspace, vazgeçmek için Esc."
+
+msgid "Cancel"
+msgstr "Vazgeç"
+
+msgid "Touch"
+msgstr "Dokunma"
+
+msgid "Modes that press and hold goes through"
+msgstr "Basılı tutunca geçilen modlar"
+
+msgid "Touch controls can only be changed on Redmi Buds for now."
+msgstr "Dokunma ataması şimdilik yalnızca Redmi Buds kulaklıklarda var."
+
+msgid "Connect the headphones to change their touch controls."
+msgstr "Dokunma ayarlarını değiştirmek için kulaklığı bağla."
+
+msgid "Shortcuts"
+msgstr "Kısayollar"
+
+msgid "Keyboard shortcuts"
+msgstr "Klavye kısayolları"
+
+msgid "Click a row to change it."
+msgstr "Değiştirmek için satıra tıkla."
+
+msgid "Appearance"
+msgstr "Görünüm"
+
+msgid "Show the percentage in the top bar"
+msgstr "Üst çubukta yüzdeyi göster"
+
+msgid "Show battery levels on screen when connecting"
+msgstr "Bağlanınca şarjı ekranda göster"
+
+msgid "Battery history"
+msgstr "Şarj geçmişi"
+
+msgid "Fills up as you use your headphones."
+msgstr "Kulaklık bağlandıkça burada birikecek."
+
+msgid "Left"
+msgstr "Sol"
+
+msgid "Right"
+msgstr "Sağ"
+
+msgid "Case"
+msgstr "Kutu"
+
+msgid "Battery"
+msgstr "Şarj"
+
+msgid "ANC"
+msgstr "Engelleme"
+
+msgid "Adaptive"
+msgstr "Uyarlamalı"
+
+msgid "Off"
+msgstr "Normal"
+
+msgid "Ambient"
+msgstr "Şeffaf"
+
+msgid "{n}%"
+msgstr "%{n}"
+
+msgid "just now"
+msgstr "az önce"
+
+msgid "{n} min ago"
+msgstr "{n} dk önce"
+
+msgid "{n} h ago"
+msgstr "{n} sa önce"
+
+msgid "{n} d ago"
+msgstr "{n} gün önce"
+
+msgid "Headphones"
+msgstr "Kulaklık"
+
+msgid "Headphones settings"
+msgstr "Kulaklık ayarları"
+
+msgid "Connect to {name}"
+msgstr "{name} cihazına bağlan"
+
+msgid "Connected"
+msgstr "Bağlı"
+
+msgid "Not connected, last seen levels"
+msgstr "Bağlı değil, son görülen şarj"
+
+msgid "not seen yet"
+msgstr "henüz görülmedi"
+
+msgid "charging"
+msgstr "şarj oluyor"
+
+msgid "Connecting…"
+msgstr "Bağlanıyor…"
+
+msgid "Could not connect"
+msgstr "Bağlanamadı"
+
+msgid "These headphones do not have this mode"
+msgstr "Bu kulaklıkta bu mod yok"
+
+msgid "Headphones not connected"
+msgstr "Kulaklık bağlı değil"

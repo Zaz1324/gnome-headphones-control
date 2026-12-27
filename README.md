@@ -1,83 +1,108 @@
-# Kulaklık – GNOME hızlı ayarlar eklentisi
+# Headphones Control for GNOME
 
-Bluetooth kulaklığının şarjı ve gürültü modu, Ubuntu'nun sağ üst menüsünde.
-Ubuntu 26.04 / GNOME 50 üzerinde denendi.
+**Battery levels and noise cancelling for Bluetooth headphones and earbuds, in the quick settings menu of
+Ubuntu and other GNOME desktops.** One extension for AirPods, Samsung Galaxy Buds, Sony WH/WF, Soundcore,
+Nothing, Huawei FreeBuds, Redmi Buds and more, without the phone app.
 
-- Sol, sağ ve kutu şarjı ayrı ayrı; kulak üstü modellerde tek değer. Son görülenler saatiyle saklanır.
-- Gürültü engelleme / uyarlamalı / normal / şeffaf: kulaklıkta hangisi varsa.
-- `Super+Shift+N` ile mod değiştirme; bütün kısayollar ayarlardan değişir.
-- Bağlan / kes düğmesi. İlk deneme takılırsa kendisi yeniden dener.
-- Birden fazla kulaklık: en son bağlanan öne geçer, diğerine menüden geçilir.
-- Redmi Buds'ta dokunma ataması.
+[Türkçe](README.tr.md)
 
-## Kurulum
+<img src="docs/menu.png" width="372" alt="Quick settings menu showing left, right and case battery, and buttons for ANC, off and ambient sound">
+
+- **Battery** of the left earbud, right earbud and case, or one value for over-ear headphones.
+  The last levels are kept with their time, so you can look them up later.
+- **Noise control**: noise cancelling (ANC), adaptive, off and transparency, whichever your headphones have.
+- **Keyboard shortcuts**: `Super+Shift+N` switches the noise mode. All shortcuts can be changed.
+- **Connect and disconnect** with one click, with automatic retries when the first attempt stalls.
+- **Several headphones**: the one connected last comes first, the others are one click away.
+- **Touch controls** can be reassigned on Redmi Buds.
+
+It is light: a small Python helper runs only while headphones are connected. No account, no internet access.
+
+## Install
+
+Needs GNOME 49 or 50 and Python 3. Tried on Ubuntu 26.04 with GNOME 50. No root needed.
 
 ```bash
-git clone https://github.com/Zaz1324/kulaklik-gnome.git
-cd kulaklik-gnome
+git clone https://github.com/Zaz1324/gnome-headphones-control.git
+cd gnome-headphones-control
 ./install.sh
 ```
 
-Sonra oturumu kapatıp aç. GNOME 49 veya 50 ve Python 3 gerekir, root gerekmez.
-Kaldırma: `./install.sh remove`.
+Then log out and back in. To uninstall, run `./install.sh remove`.
 
-## Desteklenen kulaklıklar
+## Supported headphones
 
-Gerçek cihazda yalnızca **Redmi Buds 6 Lite** denendi. Diğer sürücüler aşağıdaki açık kaynaklı
-projelerden uyarlandı ve kayıtlı ya da elle hazırlanmış verilerle sınandı; çalışmaları beklenir
-ama garanti değildir. Sorun görürsen bir issue aç.
+> **Only the Redmi Buds 6 Lite has been tested on real hardware.** The other drivers are ported from the
+> open-source projects listed in [CREDITS.md](CREDITS.md) and tested with recorded or hand-made data.
+> They are expected to work, not guaranteed. [Tell us how yours does](https://github.com/Zaz1324/gnome-headphones-control/issues/new/choose).
 
-| Marka | Modeller | Şarj | Gürültü modu |
+| Brand | Models | Battery | Noise control |
 |---|---|---|---|
-| Redmi | Buds 3 Pro, 5 Pro, 6, 6 Lite, 6 Pro | ✓ | ✓ |
-| Redmi | Buds 4 Active, 6 Active, 6 Play, 8 Active, 8 Lite | ✓ | – |
 | Apple | AirPods Pro 1/2/3, AirPods 4 ANC, AirPods 5, AirPods Max | ✓ | ✓ |
 | Apple | AirPods 1/2/3/4 | ✓ | – |
 | Samsung | Galaxy Buds, Buds+, Live, Pro, FE, Core, 2, 2 Pro, 3, 3 Pro, 3 FE, 4, 4 Pro | ✓ | ✓ |
-| Sony | WH-1000XM2–XM6, WH-CH720N, ULT WEAR, WI-SP600N, WF-1000XM3–XM5, WF-SP800N, WF-C510, WF-C700N, WF-C710N, LinkBuds S | ✓ | ✓ |
+| Sony | WH-1000XM2, XM3, XM4, XM5, XM6, WH-CH720N, ULT WEAR, WI-SP600N, WF-1000XM3, XM4, XM5, WF-SP800N, WF-C510, WF-C700N, WF-C710N, LinkBuds S | ✓ | ✓ |
 | Sony | LinkBuds, WF-C500, WI-C100 | ✓ | – |
-| Soundcore | Liberty 3 Pro, Liberty 4 NC, Life Tune, Life Tune XR, Q30, Space One, Sport X20, A30i, R50i NC, A2 NC, A3i, P2 Mini, P3, P3i, P30i, P31i, P40i, P41i, P42i | ✓ | ✓ |
-| Soundcore | A1, AeroFit 2, K20i, P2, P2i, P20i, V20i | ✓ | – |
+| Soundcore (Anker) | Liberty 3 Pro, Liberty 4 NC, Life Tune, Life Tune XR, Q30, Space One, Sport X20, A30i, R50i NC, A2 NC, A3i, P2 Mini, P3, P3i, P30i, P31i, P40i, P41i, P42i | ✓ | ✓ |
+| Soundcore (Anker) | A1, AeroFit 2, K20i, P2, P2i, P20i, V20i | ✓ | – |
 | Nothing / CMF | Ear (1), Ear (2), Ear (a), CMF Buds 2, 2a, 2 Plus, Pro 2 | ✓ | ✓ |
 | Nothing | Ear (stick) | ✓ | – |
-| Huawei / Honor | FreeBuds 4i, 5i, 6i, 7, 7i, Pro–Pro 5, SE 4 ANC, Studio; FreeLace Pro, Pro 2; FreeClip; HONOR Earbuds 2, S2, X10 Pro | ✓ | kulaklık bildirirse |
+| Huawei / Honor | FreeBuds 4i, 5i, 6i, 7, 7i, Pro to Pro 5, SE 4 ANC, Studio; FreeLace Pro, Pro 2; FreeClip; HONOR Earbuds 2, S2, X10 Pro | ✓ | if the headphones report it |
 | Huawei | FreeBuds 3, SE, SE 2, FreeClip 2 | ✓ | – |
+| Xiaomi Redmi | Redmi Buds 3 Pro, 5 Pro, 6, **6 Lite (tested)**, 6 Pro | ✓ | ✓ |
+| Xiaomi Redmi | Redmi Buds 4 Active, 6 Active, 6 Play, 8 Active, 8 Lite | ✓ | – |
 | Oppo / realme | realme Buds Air6 Pro, T200 | ✓ | ✓ |
 | Oppo / realme | Enco Air, Air2, Buds2; realme Buds T100, T110 | ✓ | – |
-| Bose | QC 35 | ✓ | engelleme / normal |
+| Bose | QC 35 | ✓ | ANC / off |
 | Bose | NC 700 | ✓ | – |
 | EarFun | Air Pro 4, Free Pro 3 | ✓ | ✓ |
 | EarFun | Air S | ✓ | – |
-| Moondrop | Space Travel 2, 2 Ultra | tek değer | ✓ |
+| Moondrop | Space Travel 2, 2 Ultra | one value | ✓ |
 
-**Listede olmayanlar** (JBL, Pixel Buds, OnePlus, Beats, Jabra, Sennheiser…): bağlan/kes ve
-Ubuntu'nun gördüğü tek şarj değeri çalışır. Kulaklık Google Fast Pair destekliyorsa sol, sağ ve
-kutu ayrı görünür. Gürültü modu değişmez, çünkü protokolleri açık değil ya da burada yok.
+## Questions
 
-Kutu, şarjını çoğu modelde yalnızca kulaklık içindeyken bildirir; diğer zamanlarda son görülen
-değer gösterilir.
+### How do I see my AirPods battery on Ubuntu or Linux?
+Pair them in the Bluetooth settings, install this extension and open quick settings. Left, right and case are
+shown separately. The case reports its level only while an earbud is inside, otherwise you see the last known value.
 
-## Nasıl çalışır
+### Can I switch noise cancelling on Linux without the phone app?
+Yes, for the models marked under *Noise control*: from the menu or with a keyboard shortcut.
 
-| Dosya | İş |
+### My headphones are not in the list. Does it still work?
+JBL, Pixel Buds, OnePlus, Beats, Jabra, Sennheiser and others get connect/disconnect and the single battery value
+that the system knows. If they support Google Fast Pair, left, right and case can appear separately.
+Noise modes cannot be changed on them.
+
+### Does it work on Fedora, Arch or Debian?
+It uses only GNOME Shell, BlueZ and Python, so it should wherever GNOME is version 49 or 50. Only Ubuntu was tried.
+It does not work on KDE or other desktops.
+
+### I want every feature of my brand's app
+This extension covers battery and noise control. For more, see [LibrePods](https://github.com/librepods-org/librepods)
+(AirPods), [GalaxyBudsClient](https://github.com/timschneeb/GalaxyBudsClient) (Samsung) and
+[OpenFreebuds](https://github.com/melianmiko/OpenFreebuds) (Huawei).
+
+### Which languages does it speak?
+English and Turkish, following the system language. To add one, translate `extension/po/tr.po` into a new file.
+
+## How it works
+
+| File | Job |
 |---|---|
-| `extension/extension.js` | Menü, üst çubuk simgesi, kısayollar |
-| `extension/device.js` | BlueZ'i izler, yardımcıyı kulaklık bağlıyken çalıştırır |
-| `extension/prefs.js` | Ayarlar penceresi |
-| `extension/helper/budsd.py` | Bağlantı, geçmiş, komutlar |
-| `extension/helper/drivers/` | Her marka için bir sürücü |
+| `extension/extension.js` | Menu, top bar icon, shortcuts |
+| `extension/device.js` | Watches BlueZ, runs the helper while headphones are connected |
+| `extension/prefs.js` | Settings window |
+| `extension/helper/budsd.py` | Connection, history, commands |
+| `extension/helper/drivers/` | One driver per brand |
+| `extension/po/` | Translations |
 
-Yeni marka eklemek: `drivers/base.py` içindeki `Driver` sınıfından türet, `drivers/__init__.py`
-listesine ekle. Test: `python3 -m unittest discover -s tests`.
+The history stays on your computer, in `~/.local/state/redmi-buds/`.
 
-Geçmiş yalnızca bu bilgisayarda, `~/.local/state/redmi-buds/` içinde durur. Eklenti internete bağlanmaz.
+## Contributing
 
-## Katkı
+Code, translations and "works / does not work on my model" reports are all welcome: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Herkes katkı gönderebilir, kod yazmadan kulaklığının sonucunu bildirmek de yeter:
-[CONTRIBUTING.md](CONTRIBUTING.md). Öneriler proje sahibinin onayıyla `main` dalına girer.
+## License
 
-## Lisans
-
-AGPL-3.0-or-later; bazı sürücüler GPL-3.0. Kaynaklar ve yazarlar: [CREDITS.md](CREDITS.md).
-Marka adları yalnızca uyumluluğu belirtir, üreticilerle bağlantı yoktur.
+AGPL-3.0-or-later, some drivers GPL-3.0. Sources and authors are in [CREDITS.md](CREDITS.md).
+Brand names only describe compatibility. This project is not affiliated with any manufacturer.

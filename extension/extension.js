@@ -7,16 +7,21 @@ import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
-import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {QuickMenuToggle, SystemIndicator} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
 import {Headphones} from './device.js';
 
-const PARTS = [['left', 'Sol'], ['right', 'Sağ'], ['case', 'Kutu'], ['single', 'Şarj']];
-const MODES = [['anc', 'Engelleme'], ['adaptive', 'Uyarlamalı'], ['off', 'Normal'], ['transparency', 'Şeffaf']];
-const MODE_NAMES = {anc: 'Gürültü engelleme', adaptive: 'Uyarlamalı mod', off: 'Normal mod', transparency: 'Şeffaf mod'};
+const N_ = text => text;     // marks text that is translated where it is shown
+const PARTS = [['left', N_('Left')], ['right', N_('Right')], ['case', N_('Case')], ['single', N_('Battery')]];
+const MODES = [['anc', N_('ANC')], ['adaptive', N_('Adaptive')], ['off', N_('Off')],
+    ['transparency', N_('Ambient')]];
+const MODE_NAMES = {
+    anc: N_('Noise cancelling'), adaptive: N_('Adaptive mode'),
+    off: N_('Noise control off'), transparency: N_('Transparency mode'),
+};
 const LOW = 20;
 const CONFIRM_MS = 3000;     // how long a requested mode may take to be confirmed
 const HEADSET_ICON = Gio.ThemedIcon.new('audio-headphones-symbolic');
@@ -27,15 +32,17 @@ const DBUS_XML = `<node><interface name="org.gnome.Shell.Extensions.RedmiBuds">
   <property name="State" type="s" access="read"/>
 </interface></node>`;
 
+const percent = level => _('{n}%').replace('{n}', level);
+
 function ago(time) {
     const minutes = Math.floor((Date.now() / 1000 - time) / 60);
     if (minutes < 1)
-        return 'az önce';
+        return _('just now');
     if (minutes < 60)
-        return `${minutes} dk önce`;
+        return _('{n} min ago').replace('{n}', minutes);
     if (minutes < 24 * 60)
-        return `${Math.floor(minutes / 60)} sa önce`;
-    return `${Math.floor(minutes / 1440)} gün önce`;
+        return _('{n} h ago').replace('{n}', Math.floor(minutes / 60));
+    return _('{n} d ago').replace('{n}', Math.floor(minutes / 1440));
 }
 
 const LevelBar = GObject.registerClass(
@@ -69,7 +76,7 @@ class RedmiBudsLevelBar extends St.Widget {
 const HeadphonesToggle = GObject.registerClass(
 class RedmiHeadphonesToggle extends QuickMenuToggle {
     _init(extension, device) {
-        super._init({title: 'Kulaklık', gicon: extension.icon('buds'), visible: false});
+        super._init({title: _('Headphones'), gicon: extension.icon('buds'), visible: false});
         this._device = device;
         this._extension = extension;
         this.connect('clicked', () => device.toggleConnection().catch(logError));
@@ -79,7 +86,7 @@ class RedmiHeadphonesToggle extends QuickMenuToggle {
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this._others = new PopupMenu.PopupMenuSection();
         this.menu.addMenuItem(this._others);
-        this.menu.addAction('Kulaklık ayarları', () => {
+        this.menu.addAction(_('Headphones settings'), () => {
             Main.panel.closeQuickSettings();
             extension.openPreferences();
         });
@@ -98,7 +105,7 @@ class RedmiHeadphonesToggle extends QuickMenuToggle {
             const level = new St.Label({style_class: 'redmi-buds-level'});
             const bar = new LevelBar();
             const note = new St.Label({style_class: 'redmi-buds-note'});
-            box.add_child(new St.Label({style_class: 'redmi-buds-part-name', text: name}));
+            box.add_child(new St.Label({style_class: 'redmi-buds-part-name', text: _(name)}));
             box.add_child(level);
             box.add_child(bar);
             box.add_child(note);
@@ -120,11 +127,11 @@ class RedmiHeadphonesToggle extends QuickMenuToggle {
             });
             content.add_child(new St.Icon({gicon: this._extension.icon(`mode-${mode}`), icon_size: 18}));
             content.add_child(new St.Label({
-                style_class: 'redmi-buds-mode-label', text: name, x_align: Clutter.ActorAlign.CENTER,
+                style_class: 'redmi-buds-mode-label', text: _(name), x_align: Clutter.ActorAlign.CENTER,
             }));
             const button = new St.Button({
                 style_class: 'button redmi-buds-mode', child: content,
-                can_focus: true, x_expand: true, accessible_name: MODE_NAMES[mode],
+                can_focus: true, x_expand: true, accessible_name: _(MODE_NAMES[mode]),
             });
             button.connect('clicked', () => this._device.send({mode}));
             row.add_child(button);
@@ -140,7 +147,7 @@ class RedmiHeadphonesToggle extends QuickMenuToggle {
         this._otherNames = names;
         this._others.removeAll();
         for (const {name, connect} of this._device.others)
-            this._others.addAction(`${name} cihazına bağlan`, () => connect().catch(logError));
+            this._others.addAction(_('Connect to {name}').replace('{name}', () => name), () => connect().catch(logError));
     }
 
     _addRow(actor) {
@@ -163,20 +170,20 @@ class RedmiHeadphonesToggle extends QuickMenuToggle {
         this.subtitle = this._status();
         const mode = device.state?.mode;
         this.menu.setHeader(this.gicon, device.name, connected
-            ? MODE_NAMES[mode] ?? 'Bağlı'
-            : 'Bağlı değil, son görülen şarj');
+            ? _(MODE_NAMES[mode] ?? N_('Connected'))
+            : _('Not connected, last seen levels'));
 
         for (const [part, {box, level, bar, note}] of Object.entries(this._parts)) {
             box.visible = (part === 'single') === device.single;
             const value = device.level(part);
-            level.text = value ? `%${value.level}` : '–';
+            level.text = value ? percent(value.level) : '–';
             bar.setLevel(value?.level ?? 0);
             if (!value)
-                note.text = 'henüz görülmedi';
+                note.text = _('not seen yet');
             else if (!value.live)
                 note.text = ago(value.time);
             else
-                note.text = value.charging ? 'şarj oluyor' : ' ';
+                note.text = value.charging ? _('charging') : ' ';
             box[value?.live ? 'remove_style_class_name' : 'add_style_class_name']('redmi-buds-stale');
         }
         const modes = device.state?.modes ?? [];
@@ -191,17 +198,17 @@ class RedmiHeadphonesToggle extends QuickMenuToggle {
     _status() {
         const device = this._device;
         if (device.connecting)
-            return 'Bağlanıyor…';
+            return _('Connecting…');
         if (device.failed)
-            return 'Bağlanamadı';
+            return _('Could not connect');
         const {left, right, single} = device.state?.battery ?? {};
         if (single)
-            return `%${single.level}`;
+            return percent(single.level);
         if (left || right) {
-            return [left && `Sol ${left.level}`, right && `Sağ ${right.level}`]
+            return [left && `${_('Left')} ${left.level}`, right && `${_('Right')} ${right.level}`]
                 .filter(Boolean).join(' · ');
         }
-        return device.connected ? 'Bağlı' : null;
+        return device.connected ? _('Connected') : null;
     }
 });
 
@@ -224,7 +231,7 @@ class RedmiHeadphonesIndicator extends SystemIndicator {
     sync() {
         const {left, right, single} = this._device.state?.battery ?? {};
         const levels = [left, right, single].filter(Boolean).map(b => b.level);
-        this._label.text = levels.length ? `%${Math.min(...levels)}` : '';
+        this._label.text = levels.length ? percent(Math.min(...levels)) : '';
         this._label.visible = levels.length > 0 && this._settings.get_boolean('show-percentage');
         this._icon.visible = this._device.connected;
         this.toggle.sync();
@@ -302,7 +309,7 @@ export default class RedmiBudsExtension extends Extension {
             this._requestedAt = Date.now();
         } else {
             Main.osdWindowManager.showAll(this._indicator.toggle.gicon,
-                connected ? 'Bu kulaklıkta bu mod yok' : 'Kulaklık bağlı değil');
+                connected ? _('These headphones do not have this mode') : _('Headphones not connected'));
         }
         this._showPendingMode();
     }
@@ -316,7 +323,7 @@ export default class RedmiBudsExtension extends Extension {
             this._pendingMode = null;
         } else if (this._device.state.mode === mode) {
             this._pendingMode = null;
-            Main.osdWindowManager.showAll(this.icon(`mode-${mode}`), MODE_NAMES[mode]);
+            Main.osdWindowManager.showAll(this.icon(`mode-${mode}`), _(MODE_NAMES[mode]));
         }
     }
 
@@ -325,7 +332,7 @@ export default class RedmiBudsExtension extends Extension {
             return;
         const {battery} = this._device.state;
         const text = PARTS.filter(([part]) => battery[part])
-            .map(([part, name]) => `${name} %${battery[part].level}`).join('   ');
+            .map(([part, name]) => `${_(name)} ${percent(battery[part].level)}`).join('   ');
         if (text)
             Main.osdWindowManager.showAll(this._indicator.toggle.gicon, text);
     }
