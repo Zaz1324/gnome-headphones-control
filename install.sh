@@ -15,7 +15,9 @@ fi
 rm -rf "$target"
 mkdir -p "$target"
 cp -r extension/. "$target"
-rm -rf "$target/helper/__pycache__"
+cp LICENSE CREDITS.md "$target"
+cp -r LICENSES "$target"
+find "$target" -name __pycache__ -prune -exec rm -rf {} +
 glib-compile-schemas "$target/schemas"
 # A Wayland session only discovers new extensions at login, so enable it by name.
 python3 - "$uuid" <<'PY'

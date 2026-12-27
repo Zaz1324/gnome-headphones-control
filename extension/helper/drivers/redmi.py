@@ -1,9 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Redmi Buds wire protocol: framing, handshake, message payloads.
+"""Redmi Buds: battery, noise modes and touch settings.
 
 Ported from Gadgetbridge (service/devices/redmibuds, AGPL-3.0) and
-0xKahli/redmi-buds-pc (AGPL-3.0). Pure functions, no I/O.
+0xKahli/redmi-buds-pc (AGPL-3.0).
 """
+import os
+
+from .base import Driver, level
 
 HEADER = b"\xfe\xdc\xba"
 TRAILER = 0xEF
@@ -89,9 +92,7 @@ def configs(payload):
 
 def battery(byte):
     """0xFF: that part is out of reach right now. Bit 7: charging."""
-    if byte == 0xFF or byte & 0x7F > 100:
-        return None
-    return {"level": byte & 0x7F, "charging": bool(byte & 0x80)}
+    return level(byte & 0x7F, byte & 0x80)
 
 
 def batteries(data):
@@ -165,3 +166,110 @@ def challenge_response(challenge):
         block = mix(block, keys[2 * n + 1], False)
         block = [sum(c * b for c, b in zip(row, block)) & 0xFF for row in _COEFF]
     return bytes(mix(block, keys[16], True))
+
+
+class Redmi(Driver):
+    id = "redmi"
+    names = r"redmi buds"
+    uuids = ("0000fd2d-0000-1000-8000-00805f9b34fb",)
+    touch = True
+    REREAD_DELAY = 0.5      # settings are committed a moment after they are acknowledged
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.frames = FrameBuffer()
+        self.seq = 0
+        self.challenge = os.urandom(16)
+        self.state.update(gestures={}, cycle=None)
+
+    @classmethod
+    def channel_hints(cls, name, service):
+        return (29,)        # 6 Lite, which answers service queries only now and then
+
+    def request(self, opcode, payload):
+        self.send(encode(REQUEST, opcode, self.seq, payload))
+        self.seq = (self.seq + 1) & 0xFF
+
+    def start(self):
+        self.request(OP_AUTH_CHALLENGE, b"\x01" + self.challenge)
+
+    def poll(self):
+        self.request(OP_DEVICE_INFO, b"\xff" * 4)
+
+    def read_touch_settings(self):
+        for config in (CFG_GESTURES, CFG_NOISE_CYCLE):
+            self.request(OP_GET_CONFIG, config.to_bytes(2, "big"))
+
+    def feed(self, data):
+        for message in self.frames.feed(data):
+            self._handle(*message)
+
+    def _handle(self, kind, opcode, seq, data):
+        incoming = kind & 0x40
+
+        def reply(payload=b""):
+            self.send(encode(RESPONSE, opcode, seq, payload))
+
+        if opcode == OP_AUTH_CHALLENGE:
+            if len(data) < 17:
+                raise ConnectionError("handshake refused")
+            if incoming:
+                reply(b"\x01" + challenge_response(data[1:17]))
+            elif data[1:17] == challenge_response(self.challenge):
+                self.request(OP_AUTH_CONFIRM, b"\x01\x00")
+            else:
+                raise ConnectionError("unexpected handshake answer")
+            return
+        if opcode == OP_AUTH_CONFIRM:
+            if incoming:
+                reply(b"\x01")
+                self.poll()
+                self.request(OP_RUN_INFO, b"\xff" * 4)
+                self.read_touch_settings()
+            return
+
+        if incoming:
+            reply()
+        if opcode == OP_DEVICE_INFO:
+            for kind_, value in tlvs(data):
+                if kind_ == 0x07 and len(value) >= 3:
+                    self.report_battery(**batteries(value))
+        elif opcode == OP_RUN_INFO:
+            for kind_, value in tlvs(data):
+                if kind_ == 0x09 and value:
+                    self._mode(value[0])
+        elif opcode == OP_REPORT_STATUS:
+            for kind_, value in tlvs(data):
+                if kind_ == 0x00 and len(value) >= 3:
+                    self.report_battery(**batteries(value))
+                elif kind_ == 0x04 and value:
+                    self._mode(value[0])
+        elif opcode in (OP_GET_CONFIG, OP_NOTIFY_CONFIG):
+            for config, value in configs(data):
+                if config == CFG_GESTURES:
+                    self.report(gestures={**self.state["gestures"], **gestures(value)})
+                elif config == CFG_NOISE_CYCLE and len(value) >= 2:
+                    self.report(cycle=[value[0], value[1]])
+                elif config == CFG_NOISE and value:
+                    self._mode(value[0])
+            # A re-read always counts, so a refused setting snaps back in the UI.
+            self.changed |= opcode == OP_GET_CONFIG
+
+    def _mode(self, code):
+        if code in MODES:
+            self.report(mode=MODES[code], modes=["anc", "off", "transparency"])
+
+    def set_mode(self, mode):
+        self.request(OP_VENDOR_SET, bytes([2, 4, MODE_CODES[mode]]))
+
+    def set_gesture(self, tap, side, action):
+        self._set_sides(CFG_GESTURES, [TAP_CODES[tap]], side, action)
+
+    def set_cycle(self, side, mask):
+        self._set_sides(CFG_NOISE_CYCLE, [], side, mask)
+
+    def _set_sides(self, config, prefix, side, value):
+        # 0xFF leaves the other earbud as it is.
+        pair = {"left": [value, 0xFF], "right": [0xFF, value]}[side]
+        self.request(OP_SET_CONFIG, config_payload(config, prefix + pair))
+        self.after(self.REREAD_DELAY, self.read_touch_settings)     # not announced by the buds

@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Talks to one pair of Redmi Buds for as long as they are connected.
+"""Talks to one pair of headphones for as long as they are connected.
 
-    budsd.py MAC             JSON states on stdout, JSON commands on stdin
-    budsd.py MAC --status    print one state and exit
+    budsd.py MAC [NAME [UUID,UUID...]]     JSON states on stdout, JSON commands on stdin
+    ... --status    print one state and exit
+    ... --basic     no protocol, only record the level BlueZ reports
 
-Commands: {"mode": "anc"}, {"gesture": ["double", "left", 1]},
-          {"cycle": ["left", 7]}
+Commands: {"mode": "anc"}, {"level": 80} (BlueZ's own reading, used when no
+driver fits) and, for drivers with touch settings,
+{"gesture": ["double", "left", 1]}, {"cycle": ["left", 7]}
 
-The process never reconnects by itself: opening the channel would page the
-buds and pull them back from another device. It exits, the caller decides.
+The process never reconnects by itself: opening a channel would page the
+headphones and pull them back from another device. It exits, the caller decides.
 """
+import errno
 import json
 import os
 import pathlib
@@ -19,262 +22,266 @@ import socket
 import sys
 import tempfile
 import time
-import uuid
 
-import protocol as p
+import sdp
+from drivers import candidates
+from drivers.base import SPP, Driver, level
 
-DEFAULT_CHANNEL = 29
-CONTROL_UUID = uuid.UUID("0000fd2d-0000-1000-8000-00805f9b34fb")
-HANDSHAKE_TIMEOUT = 8
-CASE_POLL = 20          # the buds announce changes; this only catches what they miss
-WORN_POLL = 300
+READY_TIMEOUT = 8
+CASE_POLL = 20          # while an earbud sits in the case
 HISTORY_LIMIT = 500
-REREAD_DELAY = 0.5      # settings are committed a moment after they are acknowledged
 STATE_DIR = pathlib.Path(os.environ.get("XDG_STATE_HOME") or pathlib.Path.home() / ".local/state") / "redmi-buds"
 
 
-def find_channel(mac):
-    """Ask the buds which RFCOMM channel carries the control service (SDP)."""
-    with socket.socket(socket.AF_BLUETOOTH, socket.SOCK_SEQPACKET, socket.BTPROTO_L2CAP) as s:
-        s.settimeout(6)
-        s.connect((mac, 1))
-        query = b"\x35\x11\x1c" + CONTROL_UUID.bytes + b"\x02\x00" + b"\x35\x03\x09\x00\x04" + b"\x00"
-        s.send(b"\x06\x00\x01" + len(query).to_bytes(2, "big") + query)
-        reply = s.recv(1024)
-    at = reply.find(b"\x19\x00\x03\x08")  # UUID16 RFCOMM, uint8 channel
-    return reply[at + 4] if 0 <= at < len(reply) - 4 else None
+class Basic(Driver):
+    """No open protocol: just the single level BlueZ knows."""
+    id = "basic"
+    poll_seconds = 0
+    has_battery = False
+
+    @property
+    def ready(self):
+        return self.state["battery"]["single"] is not None
 
 
-def open_channel(mac):
-    def attempt(channel):
-        s = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
-        s.settimeout(8)
-        try:
-            s.connect((mac, channel))
-            return s
-        except OSError:
-            s.close()
-            raise
-
-    try:
-        return attempt(DEFAULT_CHANNEL)
-    except OSError:
-        channel = find_channel(mac)
-        if channel is None:
-            raise
-        time.sleep(0.5)
-        return attempt(channel)
+def write_atomic(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent)
+    with os.fdopen(fd, "w") as f:
+        f.write(text)
+    os.replace(tmp, path)
 
 
 class Store:
-    """Last known levels with their time, plus a short history."""
+    """Last known levels per device with their time, plus a short history."""
 
-    def __init__(self, directory=STATE_DIR):
+    def __init__(self, mac, name, directory=STATE_DIR):
+        self.mac, self.name = mac, name
         self.last_file = directory / "last.json"
         self.history_file = directory / "history.jsonl"
-        directory.mkdir(parents=True, exist_ok=True)
         try:
             self.last = json.loads(self.last_file.read_text())
-            assert isinstance(self.last, dict)
-        except (OSError, ValueError, AssertionError):
+        except (OSError, ValueError):
             self.last = {}
+        if not isinstance(self.last, dict):
+            self.last = {}
+        if any(part in self.last for part in ("left", "right", "case")):
+            # Version 1 knew a single pair of Redmi Buds.
+            self.last = {mac: self.last} if "redmi buds" in name.lower() else {}
         self._recorded = None
-
-    def _write(self, path, text):
-        fd, tmp = tempfile.mkstemp(dir=path.parent)
-        with os.fdopen(fd, "w") as f:
-            f.write(text)
-        os.replace(tmp, path)
 
     def update(self, battery):
         now = int(time.time())
+        entry = self.last.setdefault(self.mac, {})
         for part, value in battery.items():
             if value:
-                self.last[part] = {**value, "time": now}
-        self._write(self.last_file, json.dumps(self.last))
+                entry[part] = {**value, "time": now}
+        write_atomic(self.last_file, json.dumps(self.last))
 
-        levels = {part: value and value["level"] for part, value in battery.items()}
-        if levels == self._recorded or not any(battery.values()):
+        levels = {part: value["level"] for part, value in battery.items() if value}
+        if levels == self._recorded or not levels:
             return
         self._recorded = levels
         try:
             lines = self.history_file.read_text().splitlines()
         except OSError:
             lines = []
-        lines.append(json.dumps({"time": now, **levels}))
-        self._write(self.history_file, "\n".join(lines[-HISTORY_LIMIT:]) + "\n")
+        lines.append(json.dumps({"time": now, "name": self.name, **levels}, ensure_ascii=False))
+        write_atomic(self.history_file, "\n".join(lines[-HISTORY_LIMIT:]) + "\n")
 
 
-class Buds:
-    def __init__(self, send, store):
-        self._send_raw = send
-        self.store = store
-        self.seq = 0
-        self.ready = False
-        self.reread_at = None
-        self.challenge = os.urandom(16)
-        self.state = {"ready": False, "mode": None, "gestures": {}, "cycle": None,
-                      "battery": {"left": None, "right": None, "case": None}}
+def log(*parts):
+    print("budsd:", *parts, file=sys.stderr, flush=True)
 
-    def request(self, opcode, payload):
-        self._send_raw(p.encode(p.REQUEST, opcode, self.seq, payload))
-        self.seq = (self.seq + 1) & 0xFF
 
-    def reply(self, opcode, seq, payload=b""):
-        self._send_raw(p.encode(p.RESPONSE, opcode, seq, payload))
+class Channels:
+    """RFCOMM channels that worked before. Some headphones refuse most service
+    queries, and skipping the query also makes every later start faster."""
 
-    def start(self):
-        self.request(p.OP_AUTH_CHALLENGE, b"\x01" + self.challenge)
+    def __init__(self, mac, directory=STATE_DIR):
+        self.mac, self.file = mac, directory / "channels.json"
+        try:
+            self.known = json.loads(self.file.read_text())
+        except (OSError, ValueError):
+            self.known = {}
 
-    def poll(self):
-        self.request(p.OP_DEVICE_INFO, b"\xff" * 4)
+    def options(self, driver, service, name=""):
+        """Yield candidate channels, the service query last."""
+        tried = []
+        for channel in (self.known.get(self.mac, {}).get(service), *driver.channel_hints(name, service)):
+            if channel and channel not in tried:
+                tried.append(channel)
+                yield channel
+        channel = sdp.find_channel(self.mac, service)
+        if channel and channel not in tried:
+            yield channel
 
-    def read_touch_settings(self):
-        self.reread_at = None
-        for config in (p.CFG_GESTURES, p.CFG_NOISE_CYCLE):
-            self.request(p.OP_GET_CONFIG, config.to_bytes(2, "big"))
+    def remember(self, service, channel):
+        if self.known.get(self.mac, {}).get(service) != channel:
+            self.known.setdefault(self.mac, {})[service] = channel
+            write_atomic(self.file, json.dumps(self.known))
 
-    def handle(self, message):
-        """Process one message; returns True when the state should be reported."""
-        kind, opcode, seq, data = message
-        before = json.dumps(self.state)
-        incoming_request = kind & 0x40
 
-        if opcode == p.OP_AUTH_CHALLENGE:
-            if len(data) < 17:
-                raise ConnectionError("handshake refused")
-            if incoming_request:
-                self.reply(opcode, seq, b"\x01" + p.challenge_response(data[1:17]))
-            elif data[1:17] == p.challenge_response(self.challenge):
-                self.request(p.OP_AUTH_CONFIRM, b"\x01\x00")
-            else:
-                raise ConnectionError("unexpected handshake answer")
-            return False
-        if opcode == p.OP_AUTH_CONFIRM:
-            if incoming_request:
-                self.reply(opcode, seq, b"\x01")
-                self.ready = True
-                self.poll()
-                self.request(p.OP_RUN_INFO, b"\xff" * 4)
-                self.read_touch_settings()
-            return False
+def connect(mac, kind, protocol, port):
+    for attempt in (1, 2):
+        s = socket.socket(socket.AF_BLUETOOTH, kind, protocol)
+        s.settimeout(8)
+        try:
+            s.connect((mac, port))
+            return s
+        except OSError as error:
+            s.close()
+            # A channel that was closed a moment ago stays busy for about a second.
+            if error.errno != errno.EBUSY or attempt == 2:
+                raise
+            time.sleep(1.2)
 
-        if incoming_request:
-            self.reply(opcode, seq)
-        if opcode == p.OP_DEVICE_INFO:
-            for kind_, value in p.tlvs(data):
-                if kind_ == 0x07:
-                    self._battery(value)
-        elif opcode == p.OP_RUN_INFO:
-            for kind_, value in p.tlvs(data):
-                if kind_ == 0x09 and value:
-                    self._mode(value[0])
-        elif opcode == p.OP_REPORT_STATUS:
-            for kind_, value in p.tlvs(data):
-                if kind_ == 0x00:
-                    self._battery(value)
-                elif kind_ == 0x04 and value:
-                    self._mode(value[0])
-        elif opcode in (p.OP_GET_CONFIG, p.OP_NOTIFY_CONFIG):
-            for config, value in p.configs(data):
-                if config == p.CFG_GESTURES:
-                    self.state["gestures"].update(p.gestures(value))
-                elif config == p.CFG_NOISE_CYCLE and len(value) >= 2:
-                    self.state["cycle"] = [value[0], value[1]]
-                elif config == p.CFG_NOISE and value:
-                    self._mode(value[0])
-        # A re-read is always reported, so a refused setting snaps back in the UI.
-        return opcode == p.OP_GET_CONFIG or json.dumps(self.state) != before
 
-    def _mode(self, code):
-        self.state["mode"] = p.MODES.get(code, self.state["mode"])
+def attempts(mac, name, uuids, driver, channels):
+    """Yield (open socket, what to call once it proved to be the right one)."""
+    if driver.psm:
+        yield connect(mac, socket.SOCK_SEQPACKET, socket.BTPROTO_L2CAP, driver.psm), lambda: None
+        return
+    # Services BlueZ already knows about first. The generic serial port keeps its place.
+    for service in sorted(driver.uuids, key=lambda u: u == SPP or u not in uuids):
+        for channel in channels.options(driver, service, name):
+            try:
+                sock = connect(mac, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM, channel)
+            except ConnectionRefusedError:
+                continue        # another model, another channel
+            yield sock, lambda: channels.remember(service, channel)
 
-    def _battery(self, data):
-        if len(data) < 3:
+
+class Session:
+    """Runs one driver over one link, or without a link for Basic."""
+
+    def __init__(self, driver_class, sock, mac, name, once=False, on_ready=None):
+        self.sock, self.once = sock, once
+        self.timers = []
+        self.reported = False
+        self.on_ready = on_ready
+        self.commands = b""
+        self.store = Store(mac, name)
+        self.driver = driver_class(sock.sendall if sock else (lambda data: None), self.after, name)
+
+    def after(self, seconds, action):
+        self.timers.append((time.monotonic() + seconds, action))
+
+    def _report(self):
+        driver = self.driver
+        if not (driver.changed and driver.ready):
             return
-        self.state["battery"] = p.batteries(data)
-        self.state["ready"] = True
-        self.store.update(self.state["battery"])
+        driver.changed = False
+        if self.on_ready and not self.reported:
+            self.on_ready()
+        self.reported = True
+        self.store.update(driver.state["battery"])
+        print(json.dumps({**driver.state, "touch": driver.touch}), flush=True)
 
-    def command(self, cmd):
-        if not self.ready:
-            return
-        if "mode" in cmd:
-            self.request(p.OP_VENDOR_SET, bytes([2, 4, p.MODE_CODES[cmd["mode"]]]))
-        if "gesture" in cmd:
-            tap, side, action = cmd["gesture"]
-            self._set_sides(p.CFG_GESTURES, [p.TAP_CODES[tap]], side, action)
-        if "cycle" in cmd:
-            side, mask = cmd["cycle"]
-            self._set_sides(p.CFG_NOISE_CYCLE, [], side, mask)
+    def _poll(self):
+        self.driver.poll()
+        in_case = self.driver.state["battery"]["case"] is not None
+        self.after(min(CASE_POLL, self.driver.poll_seconds) if in_case else self.driver.poll_seconds, self._poll)
 
-    def _set_sides(self, config, prefix, side, value):
-        # 0xFF leaves the other earbud as it is.
-        pair = {"left": [value, 0xFF], "right": [0xFF, value]}[side]
-        self.request(p.OP_SET_CONFIG, p.config_payload(config, prefix + pair))
-        self.reread_at = time.monotonic() + REREAD_DELAY  # touch changes are not announced
+    def _command(self, line):
+        driver = self.driver
+        try:
+            cmd = json.loads(line)
+            if cmd.get("mode") in driver.state["modes"]:
+                driver.set_mode(cmd["mode"])
+            if "level" in cmd and not driver.has_battery:
+                driver.report_battery(single=level(int(cmd["level"])))
+            if driver.touch and "gesture" in cmd:
+                driver.set_gesture(*cmd["gesture"])
+            if driver.touch and "cycle" in cmd:
+                driver.set_cycle(*cmd["cycle"])
+        except (ValueError, KeyError, TypeError, AttributeError) as error:
+            log(f"ignored command {line!r}: {error!r}")
 
+    def run(self):
+        """True: ended normally. False: this driver got no battery reading."""
+        selector = selectors.DefaultSelector()
+        if self.sock:
+            self.sock.settimeout(5)
+            selector.register(self.sock, selectors.EVENT_READ)
+        if not self.once:
+            selector.register(sys.stdin.fileno(), selectors.EVENT_READ)
+        deadline = time.monotonic() + READY_TIMEOUT if self.sock else float("inf")
+        self.driver.start()
+        if self.driver.poll_seconds:
+            self.after(self.driver.poll_seconds, self._poll)
 
-def emit(state):
-    print(json.dumps(state), flush=True)
-
-
-def run(mac, once=False):
-    sock = open_channel(mac)
-    sock.settimeout(5)
-    store = Store()
-    buds = Buds(sock.sendall, store)
-    frames = p.FrameBuffer()
-    commands = b""
-    selector = selectors.DefaultSelector()
-    selector.register(sock, selectors.EVENT_READ)
-    if not once:
-        selector.register(sys.stdin.fileno(), selectors.EVENT_READ)
-    buds.start()
-    deadline = time.monotonic() + HANDSHAKE_TIMEOUT
-    next_poll = None
-
-    while True:
-        now = time.monotonic()
-        if not buds.state["ready"] and now > deadline:
-            raise TimeoutError("the buds did not finish the handshake")
-        if buds.ready:
-            in_case = buds.state["battery"]["case"] is not None
-            if next_poll is not None and now >= next_poll:
-                buds.poll()
-                next_poll = None
-            if next_poll is None:
-                next_poll = now + (CASE_POLL if in_case else WORN_POLL)
-        if buds.reread_at and now >= buds.reread_at:
-            buds.read_touch_settings()
-        wake = next_poll if next_poll and buds.state["ready"] else deadline
-        wake = min(wake, buds.reread_at or wake)
-        for key, _ in selector.select(max(0, wake - now) + 0.01):
-            if key.fileobj is sock:
-                data = sock.recv(4096)
-                if not data:
-                    return
-                for message in frames.feed(data):
-                    if buds.handle(message) and buds.state["ready"] and not once:
-                        emit(buds.state)
-            else:
-                data = os.read(key.fd, 4096)
-                if not data:
-                    return  # the extension is gone
-                *lines, commands = (commands + data).split(b"\n")
-                for line in lines:
+        while True:
+            now = time.monotonic()
+            if not self.reported and now > deadline:
+                return False
+            due = [t for t in self.timers if t[0] <= now]
+            self.timers = [t for t in self.timers if t[0] > now]
+            for _, action in due:
+                action()
+            wakes = [t[0] for t in self.timers] + ([] if self.reported else [deadline])
+            wait = min(wakes) - time.monotonic() if wakes else float("inf")
+            for key, _ in selector.select(None if wait == float("inf") else max(0, wait) + 0.005):
+                if key.fileobj is self.sock:
+                    data = self.sock.recv(4096)
+                    if not data:
+                        return self.reported
                     try:
-                        buds.command(json.loads(line))
-                    except (ValueError, KeyError, TypeError) as error:
-                        print(f"ignored command {line!r}: {error!r}", file=sys.stderr)
-        if once and buds.state["ready"] and buds.state["mode"] and buds.state["cycle"]:
-            emit(buds.state)
-            return
+                        self.driver.feed(data)
+                    except (IndexError, KeyError, ValueError) as error:
+                        log(f"ignored message {data.hex()}: {error!r}")
+                else:
+                    data = os.read(key.fd, 4096)
+                    if not data:
+                        return True     # the extension is gone
+                    *lines, self.commands = (self.commands + data).split(b"\n")
+                    for line in lines:
+                        self._command(line)
+            self._report()
+            if self.once and self.reported:
+                self.once = False
+                self.after(1, lambda: sys.exit(0))
+
+
+def main(args):
+    flags = {"--status", "--basic"}.intersection(args)
+    values = [a for a in args if a not in flags]
+    if len(values) == 1:        # version 1 of the extension, still loaded until the next login
+        values.append("Redmi Buds")
+    mac, name, uuids = (values + [""])[:3]
+    once = "--status" in flags
+    uuids = uuids.lower().split(",")
+    channels = Channels(mac)
+    failure = None
+    for driver in [] if "--basic" in flags else candidates(name, uuids):
+        try:
+            for sock, on_ready in attempts(mac, name, uuids, driver, channels):
+                session = Session(driver, sock, mac, name, once, on_ready)
+                with sock:
+                    try:
+                        if session.run():
+                            return
+                    except ConnectionError as error:
+                        if session.reported:
+                            raise
+                        log(f"{driver.id}: {error}")    # not its protocol: hung up on us
+                        continue
+                log(f"{driver.id}: no answer")
+        except OSError as error:
+            if error.errno in (errno.EHOSTDOWN, errno.EHOSTUNREACH, errno.ENOTCONN, errno.ECONNRESET):
+                raise           # the headphones left
+            log(f"{driver.id}: {error}")
+            failure = error
+    if failure:
+        raise failure           # may well work in a moment, so let the caller retry
+    if once:
+        sys.exit("budsd: only the level reported by BlueZ is available")
+    Session(Basic, None, mac, name).run()
 
 
 if __name__ == "__main__":
     try:
-        run(sys.argv[1], once="--status" in sys.argv[2:])
+        main(sys.argv[1:])
     except OSError as error:
         sys.exit(f"budsd: {error}")
     except KeyboardInterrupt:

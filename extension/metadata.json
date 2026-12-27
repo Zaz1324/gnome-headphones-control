@@ -1,8 +1,8 @@
 {
   "uuid": "redmi-buds@omar.local",
-  "name": "Redmi Buds",
-  "description": "Redmi Buds kulaklıklar için hızlı ayarlarda şarj, gürültü modu ve dokunma ayarları.",
+  "name": "Kulaklık",
+  "description": "Bluetooth kulaklıklar için hızlı ayarlarda şarj ve gürültü modu.",
   "shell-version": ["49", "50"],
   "settings-schema": "org.gnome.shell.extensions.redmi-buds",
-  "version-name": "1.0"
+  "version-name": "2.0"
 }

@@ -20,7 +20,7 @@ const TAP_ACTIONS = [[8, 'Hiçbiri'], [1, 'Oynat / duraklat'], [3, 'Sonraki şar
 const LONG_ACTIONS = [[8, 'Hiçbiri'], [6, 'Gürültü modunu değiştir'], [0, 'Sesli asistan']];
 const CYCLES = [[7, 'Üç mod arasında'], [6, 'Engelleme ↔ şeffaf'], [3, 'Engelleme ↔ normal'], [5, 'Şeffaf ↔ normal']];
 const SHORTCUTS = [['shortcut-cycle', 'Sıradaki moda geç'], ['shortcut-anc', 'Gürültü engelleme'],
-    ['shortcut-off', 'Normal mod'], ['shortcut-transparency', 'Şeffaf mod'],
+    ['shortcut-adaptive', 'Uyarlamalı mod'], ['shortcut-off', 'Normal mod'], ['shortcut-transparency', 'Şeffaf mod'],
     ['shortcut-connect', 'Bağlan / bağlantıyı kes']];
 const HISTORY_ROWS = 30;
 
@@ -111,9 +111,7 @@ export default class RedmiBudsPreferences extends ExtensionPreferences {
     _touchPage(buds) {
         const page = new Adw.PreferencesPage({title: 'Dokunma', icon_name: 'input-touchpad-symbolic'});
         const send = command => buds.SendAsync(JSON.stringify(command)).catch(logError);
-        const hint = new Adw.PreferencesGroup({
-            description: 'Dokunma ayarlarını değiştirmek için kulaklığı bağla.',
-        });
+        const hint = new Adw.PreferencesGroup();
         page.add(hint);
 
         const groups = SIDES.map(([side, title], index) => {
@@ -132,10 +130,15 @@ export default class RedmiBudsPreferences extends ExtensionPreferences {
 
         const sync = () => {
             const state = JSON.parse(buds.State ?? 'null');
-            hint.visible = !state;
+            const usable = !!state?.touch;
+            hint.visible = !usable;
+            hint.description = state
+                ? 'Dokunma ataması şimdilik yalnızca Redmi Buds kulaklıklarda var.'
+                : 'Dokunma ayarlarını değiştirmek için kulaklığı bağla.';
             for (const {group, index, rows, cycle} of groups) {
-                group.sensitive = !!state;
-                if (!state)
+                group.visible = usable || !state;
+                group.sensitive = usable;
+                if (!usable)
                     continue;
                 for (const [tap, row] of rows) {
                     row.setCode(state.gestures[tap]?.[index]);
@@ -176,11 +179,15 @@ export default class RedmiBudsPreferences extends ExtensionPreferences {
             title: 'Şarj geçmişi',
             description: entries.length ? null : 'Kulaklık bağlandıkça burada birikecek.',
         });
-        const show = value => value === null || value === undefined ? '–' : `%${value}`;
+        const parts = [['left', 'Sol'], ['right', 'Sağ'], ['case', 'Kutu'], ['single', 'Şarj']];
+        const several = new Set(entries.map(({name}) => name).filter(Boolean)).size > 1;
         for (const entry of entries.slice(0, HISTORY_ROWS)) {
             group.add(new Adw.ActionRow({
-                title: GLib.DateTime.new_from_unix_local(entry.time).format('%-d %B, %H:%M'),
-                subtitle: `Sol ${show(entry.left)}   Sağ ${show(entry.right)}   Kutu ${show(entry.case)}`,
+                use_markup: false,      // before the title: device names may hold & or <
+                title: GLib.DateTime.new_from_unix_local(entry.time).format('%-d %B, %H:%M') +
+                    (several && entry.name ? `  ${entry.name}` : ''),
+                subtitle: parts.filter(([part]) => Number.isInteger(entry[part]))
+                    .map(([part, name]) => `${name} %${entry[part]}`).join('   '),
             }));
         }
         page.add(group);

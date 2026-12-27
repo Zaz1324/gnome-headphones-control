@@ -1,17 +1,20 @@
-# Redmi Buds – GNOME hızlı ayarlar eklentisi
+# Kulaklık – GNOME hızlı ayarlar eklentisi
 
-Redmi Buds 6 Lite ile Ubuntu 26.04 / GNOME 50 üzerinde denendi.
+Bluetooth kulaklığının şarjı ve gürültü modu, Ubuntu'nun sağ üst menüsünde.
+Ubuntu 26.04 / GNOME 50 üzerinde denendi.
 
-- Sol, sağ ve kutu şarjı ayrı ayrı. Görülen son değerler saatiyle saklanır.
-- Gürültü engelleme / normal / şeffaf mod: menüden veya `Super+Shift+N` ile.
-- Dokunma ataması ve klavye kısayolları: menü → "Dokunma ve kısayol ayarları".
+- Sol, sağ ve kutu şarjı ayrı ayrı; kulak üstü modellerde tek değer. Son görülenler saatiyle saklanır.
+- Gürültü engelleme / uyarlamalı / normal / şeffaf: kulaklıkta hangisi varsa.
+- `Super+Shift+N` ile mod değiştirme; bütün kısayollar ayarlardan değişir.
 - Bağlan / kes düğmesi. İlk deneme takılırsa kendisi yeniden dener.
+- Birden fazla kulaklık: en son bağlanan öne geçer, diğerine menüden geçilir.
+- Redmi Buds'ta dokunma ataması.
 
 ## Kurulum
 
 ```bash
-git clone https://github.com/Zaz1324/redmi-buds-gnome.git
-cd redmi-buds-gnome
+git clone https://github.com/Zaz1324/kulaklik-gnome.git
+cd kulaklik-gnome
 ./install.sh
 ```
 
@@ -20,26 +23,39 @@ Kaldırma: `./install.sh remove`.
 
 ## Desteklenen kulaklıklar
 
-Eklenti, adında "Redmi Buds" geçen eşleşmiş kulaklıkları tanır. Gerçek cihazda yalnızca
-**Redmi Buds 6 Lite** denendi. Diğerleri aynı Xiaomi protokolünü (`0xFD2D` servisi) kullandığı
-için çalışması beklenen modellerdir.
+Gerçek cihazda yalnızca **Redmi Buds 6 Lite** denendi. Diğer sürücüler aşağıdaki açık kaynaklı
+projelerden uyarlandı ve kayıtlı ya da elle hazırlanmış verilerle sınandı; çalışmaları beklenir
+ama garanti değildir. Sorun görürsen bir issue aç.
 
-| Model | Durum | Gürültü modları |
-|---|---|---|
-| Redmi Buds 6 Lite | Denendi | Var |
-| Redmi Buds 6 | Denenmedi | Var |
-| Redmi Buds 6 Pro | Denenmedi | Var |
-| Redmi Buds 5 Pro | Denenmedi | Var |
-| Redmi Buds 3 Pro | Denenmedi | Var |
-| Redmi Buds 4 Active | Denenmedi | Yok |
-| Redmi Buds 6 Active | Denenmedi | Yok |
-| Redmi Buds 6 Play | Denenmedi | Yok |
-| Redmi Buds 8 Active | Denenmedi | Yok |
-| Redmi Buds 8 Lite | Denenmedi | Yok |
+| Marka | Modeller | Şarj | Gürültü modu |
+|---|---|---|---|
+| Redmi | Buds 3 Pro, 5 Pro, 6, 6 Lite, 6 Pro | ✓ | ✓ |
+| Redmi | Buds 4 Active, 6 Active, 6 Play, 8 Active, 8 Lite | ✓ | – |
+| Apple | AirPods Pro 1/2/3, AirPods 4 ANC, AirPods 5, AirPods Max | ✓ | ✓ |
+| Apple | AirPods 1/2/3/4 | ✓ | – |
+| Samsung | Galaxy Buds, Buds+, Live, Pro, FE, Core, 2, 2 Pro, 3, 3 Pro, 3 FE, 4, 4 Pro | ✓ | ✓ |
+| Sony | WH-1000XM2–XM6, WH-CH720N, ULT WEAR, WI-SP600N, WF-1000XM3–XM5, WF-SP800N, WF-C510, WF-C700N, WF-C710N, LinkBuds S | ✓ | ✓ |
+| Sony | LinkBuds, WF-C500, WI-C100 | ✓ | – |
+| Soundcore | Liberty 3 Pro, Liberty 4 NC, Life Tune, Life Tune XR, Q30, Space One, Sport X20, A30i, R50i NC, A2 NC, A3i, P2 Mini, P3, P3i, P30i, P31i, P40i, P41i, P42i | ✓ | ✓ |
+| Soundcore | A1, AeroFit 2, K20i, P2, P2i, P20i, V20i | ✓ | – |
+| Nothing / CMF | Ear (1), Ear (2), Ear (a), CMF Buds 2, 2a, 2 Plus, Pro 2 | ✓ | ✓ |
+| Nothing | Ear (stick) | ✓ | – |
+| Huawei / Honor | FreeBuds 4i, 5i, 6i, 7, 7i, Pro–Pro 5, SE 4 ANC, Studio; FreeLace Pro, Pro 2; FreeClip; HONOR Earbuds 2, S2, X10 Pro | ✓ | kulaklık bildirirse |
+| Huawei | FreeBuds 3, SE, SE 2, FreeClip 2 | ✓ | – |
+| Oppo / realme | realme Buds Air6 Pro, T200 | ✓ | ✓ |
+| Oppo / realme | Enco Air, Air2, Buds2; realme Buds T100, T110 | ✓ | – |
+| Bose | QC 35 | ✓ | engelleme / normal |
+| Bose | NC 700 | ✓ | – |
+| EarFun | Air Pro 4, Free Pro 3 | ✓ | ✓ |
+| EarFun | Air S | ✓ | – |
+| Moondrop | Space Travel 2, 2 Ultra | tek değer | ✓ |
 
-Liste Gadgetbridge'in tanıdığı modellerden ve Buds 6 / 6 Play için yazılmış açık kaynaklı
-istemcilerden derlendi. Gürültü modu olmayan modellerde mod düğmeleri çalışmaz. Adı
-"Redmi Buds" olmayan kulaklıklar (Xiaomi Buds, AirDots, başka markalar) desteklenmez.
+**Listede olmayanlar** (JBL, Pixel Buds, OnePlus, Beats, Jabra, Sennheiser…): bağlan/kes ve
+Ubuntu'nun gördüğü tek şarj değeri çalışır. Kulaklık Google Fast Pair destekliyorsa sol, sağ ve
+kutu ayrı görünür. Gürültü modu değişmez, çünkü protokolleri açık değil ya da burada yok.
+
+Kutu, şarjını çoğu modelde yalnızca kulaklık içindeyken bildirir; diğer zamanlarda son görülen
+değer gösterilir.
 
 ## Nasıl çalışır
 
@@ -48,17 +64,20 @@ istemcilerden derlendi. Gürültü modu olmayan modellerde mod düğmeleri çal�
 | `extension/extension.js` | Menü, üst çubuk simgesi, kısayollar |
 | `extension/device.js` | BlueZ'i izler, yardımcıyı kulaklık bağlıyken çalıştırır |
 | `extension/prefs.js` | Ayarlar penceresi |
-| `extension/helper/budsd.py` | Kulaklıkla RFCOMM üzerinden konuşur, geçmişi yazar |
-| `extension/helper/protocol.py` | Mesaj biçimi ve el sıkışma |
+| `extension/helper/budsd.py` | Bağlantı, geçmiş, komutlar |
+| `extension/helper/drivers/` | Her marka için bir sürücü |
 
-Geçmiş: `~/.local/state/redmi-buds/`. Test: `python3 tests/test_protocol.py`.
+Yeni marka eklemek: `drivers/base.py` içindeki `Driver` sınıfından türet, `drivers/__init__.py`
+listesine ekle. Test: `python3 -m unittest discover -s tests`.
 
-Kutu, şarjını yalnızca kulaklık kutudayken bildirir; diğer zamanlarda son görülen değer gösterilir.
+Geçmiş yalnızca bu bilgisayarda, `~/.local/state/redmi-buds/` içinde durur. Eklenti internete bağlanmaz.
 
-## Kaynak ve lisans
+## Katkı
 
-Protokol [Gadgetbridge](https://codeberg.org/Freeyourgadget/Gadgetbridge) ve
-[redmi-buds-pc](https://github.com/0xKahli/redmi-buds-pc) projelerinden uyarlandı (AGPL-3.0),
-bu yüzden bu eklenti de AGPL-3.0-or-later. Dokunma kodları için
-[redmibuds4linux](https://github.com/igwtech/redmibuds4linux) belgelerinden yararlanıldı.
-Xiaomi ile bağlantısı yoktur.
+Herkes katkı gönderebilir, kod yazmadan kulaklığının sonucunu bildirmek de yeter:
+[CONTRIBUTING.md](CONTRIBUTING.md). Öneriler proje sahibinin onayıyla `main` dalına girer.
+
+## Lisans
+
+AGPL-3.0-or-later; bazı sürücüler GPL-3.0. Kaynaklar ve yazarlar: [CREDITS.md](CREDITS.md).
+Marka adları yalnızca uyumluluğu belirtir, üreticilerle bağlantı yoktur.

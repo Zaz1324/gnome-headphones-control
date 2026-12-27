@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Follows the paired buds in BlueZ and runs the helper while they are connected.
+// Follows paired headphones in BlueZ and runs the helper while one is connected.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
 
 const DEVICE = 'org.bluez.Device1';
-const NAME = /redmi buds/i;
+const BATTERY = 'org.bluez.Battery1';
+const ICONS = ['audio-headset', 'audio-headphones'];
 const CONNECT_ATTEMPTS = 3;
 const CONNECT_TIMEOUT_MS = 45000;
-const RESTART_SECONDS = [4, 10, 30, 60];
+const RESTART_SECONDS = [4, 10, 30, 60];    // then settle for BlueZ's own battery level
 
 Gio._promisify(Gio.DBusObjectManagerClient, 'new_for_bus');
 Gio._promisify(Gio.DBusProxy.prototype, 'call');
@@ -23,13 +24,18 @@ export function readLastLevels() {
     }
 }
 
+const property = (proxy, name) => proxy?.get_cached_property(name)?.recursiveUnpack();
+
 /** Emits 'changed' on any update and 'arrived' with the first reading of a new connection. */
-export class BudsDevice extends EventEmitter {
-    constructor(helperPath) {
+export class Headphones extends EventEmitter {
+    constructor(helperPath, settings) {
         super();
+        this._settings = settings;
         this._helperPath = helperPath;
         this._cancellable = new Gio.Cancellable();
-        this.last = readLastLevels();
+        this._last = readLastLevels();
+        this._connectedNow = new Set();
+        this.others = [];
         this.state = null;
         this.connecting = false;
         this.failed = false;
@@ -41,15 +47,22 @@ export class BudsDevice extends EventEmitter {
     }
 
     get name() {
-        return this._property('Alias') ?? 'Redmi Buds';
+        return property(this._proxy, 'Alias') ?? 'Kulaklık';
     }
 
     get connected() {
-        return this._property('Connected') ?? false;
+        return property(this._proxy, 'Connected') ?? false;
     }
 
-    _property(name) {
-        return this._proxy?.get_cached_property(name)?.deepUnpack();
+    /** Levels last seen on the current device, by part. */
+    get last() {
+        return this._last[property(this._proxy, 'Address')] ?? {};
+    }
+
+    /** A headset with one battery, as opposed to two earbuds and a case. */
+    get single() {
+        const battery = this.state?.battery ?? this.last;
+        return !battery.left && !battery.right && !battery.case;
     }
 
     async _start() {
@@ -62,49 +75,100 @@ export class BudsDevice extends EventEmitter {
             this._manager.connect('interface-added', () => this._sync()),
             this._manager.connect('interface-removed', () => this._sync()),
             this._manager.connect('interface-proxy-properties-changed', (_m, _o, proxy) => {
-                if (proxy.g_interface_name === DEVICE)
+                if ([DEVICE, BATTERY].includes(proxy.g_interface_name))
                     this._sync();
             }),
         ];
         this._sync(true);
     }
 
-    _pickDevice() {
-        const get = (proxy, name) => proxy.get_cached_property(name)?.deepUnpack();
-        const buds = this._manager.get_objects()
+    // The headphones connected last win; without any, the ones used last.
+    _pickDevice(initial) {
+        const paired = this._manager.get_objects()
             .map(object => object.get_interface(DEVICE))
-            .filter(proxy => proxy && get(proxy, 'Paired') &&
-                (NAME.test(get(proxy, 'Name') ?? '') || NAME.test(get(proxy, 'Alias') ?? '')));
-        return buds.find(proxy => get(proxy, 'Connected')) ?? buds[0] ?? null;
+            .filter(proxy => property(proxy, 'Paired') && ICONS.includes(property(proxy, 'Icon')));
+        const address = proxy => property(proxy, 'Address');
+        const connected = paired.filter(proxy => property(proxy, 'Connected'));
+        const arrived = initial ? null : connected.find(proxy => !this._connectedNow.has(address(proxy)));
+        this._connectedNow = new Set(connected.map(address));
+
+        const preferred = this._address ?? this._settings.get_string('last-device');
+        const byAddress = list => list.find(proxy => address(proxy) === preferred);
+        const pick = arrived ?? byAddress(connected) ?? connected[0] ?? byAddress(paired) ?? paired[0] ?? null;
+        this.others = paired.filter(proxy => proxy !== pick)
+            .map(proxy => ({name: property(proxy, 'Alias'), connect: () => this._connectTo(proxy)}));
+        return pick;
     }
 
     _sync(initial = false) {
-        this._proxy = this._pickDevice();
-        const address = this.connected ? this._property('Address') : null;
+        this._proxy = this._pickDevice(initial);
+        const address = this.connected ? property(this._proxy, 'Address') : null;
         if (address !== this._address) {
             this._address = address;
             this._stopHelper();
             this.state = null;
+            this._restarts = 0;
             if (address) {
                 this.failed = false;
                 this._announce = !initial;
-                this._restarts = 0;
+                this._settings.set_string('last-device', address);
                 this._startHelper();
             }
         }
+        this._forwardLevel();
         this.emit('changed');
     }
 
+    // For headphones without an open protocol, BlueZ's own reading is all there is.
+    _forwardLevel() {
+        const level = property(this._manager.get_interface(this._proxy?.g_object_path ?? '/', BATTERY), 'Percentage');
+        // BlueZ may drop the reading a moment after the connection itself.
+        if (level === undefined || !this._address)
+            return;
+        if (this._helper && level !== this._forwarded) {
+            this._forwarded = level;
+            this._write({level});
+        }
+        // Show it at once while a helper that failed is waiting for its next try.
+        if (this._restarts > 0 && (!this.state || this.state.driver === 'bluez')) {
+            const battery = {single: {level, charging: false}};
+            this._setState({driver: 'bluez', modes: [], mode: null, touch: false, battery});
+        }
+    }
+
+    _setState(state) {
+        this.state = state;
+        const time = Math.floor(Date.now() / 1000);
+        const last = this._last[this._address] ??= {};
+        for (const [part, value] of Object.entries(state.battery)) {
+            if (value)
+                last[part] = {...value, time};
+        }
+        this.emit('changed');
+        if (this._announce) {
+            this._announce = false;
+            this.emit('arrived');
+        }
+    }
+
     _startHelper() {
-        const process = Gio.Subprocess.new(['python3', this._helperPath, this._address],
+        const uuids = property(this._proxy, 'UUIDs') ?? [];
+        const args = ['python3', this._helperPath, this._address, this.name, uuids.join(',')];
+        if (this._restarts > RESTART_SECONDS.length)
+            args.push('--basic');
+        const process = Gio.Subprocess.new(args,
             Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_PIPE);
         this._helper = process;
+        this._forwarded = undefined;
+        this._forwardLevel();
         this._readStates(process).catch(e => this._report(e)).finally(() => {
+            process.force_exit();       // it may still run if its output made no sense
             if (this._helper !== process)
                 return;
             // Still connected but the channel dropped: try again a little later.
             this._helper = null;
             const delay = RESTART_SECONDS[Math.min(this._restarts++, RESTART_SECONDS.length - 1)];
+            this._forwardLevel();
             this._restartId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, delay, () => {
                 this._restartId = 0;
                 this._startHelper();
@@ -121,18 +185,8 @@ export class BudsDevice extends EventEmitter {
             const [line] = await output.read_line_async(GLib.PRIORITY_DEFAULT, this._cancellable);
             if (line === null || this._helper !== process)
                 return;
-            this.state = JSON.parse(decoder.decode(line));
             this._restarts = 0;
-            const time = Math.floor(Date.now() / 1000);
-            for (const [part, value] of Object.entries(this.state.battery)) {
-                if (value)
-                    this.last[part] = {...value, time};
-            }
-            this.emit('changed');
-            if (this._announce) {
-                this._announce = false;
-                this.emit('arrived');
-            }
+            this._setState(JSON.parse(decoder.decode(line)));
         }
     }
 
@@ -154,7 +208,11 @@ export class BudsDevice extends EventEmitter {
     }
 
     send(command) {
-        if (!this._helper || !this.state)
+        return !!this.state && this._write(command);
+    }
+
+    _write(command) {
+        if (!this._helper)
             return false;
         try {
             this._helper.get_stdin_pipe().write_all(
@@ -169,25 +227,31 @@ export class BudsDevice extends EventEmitter {
     async toggleConnection() {
         if (!this._proxy || this.connecting)
             return;
-        if (this.connected) {
-            await this._call('Disconnect');
+        if (this.connected)
+            await this._call(this._proxy, 'Disconnect');
+        else
+            await this._connectTo(this._proxy);
+    }
+
+    async _connectTo(proxy) {
+        if (this.connecting)
             return;
-        }
         this.connecting = true;
         this.failed = false;
         this.emit('changed');
+        const connected = () => property(proxy, 'Connected');
         try {
             // The first attempt after boot or resume can stall inside BlueZ's
             // service lookup; the next one skips that step and goes through.
-            for (let i = 0; i < CONNECT_ATTEMPTS && !this.connected; i++) {
+            for (let i = 0; i < CONNECT_ATTEMPTS && !connected(); i++) {
                 try {
                     // eslint-disable-next-line no-await-in-loop
-                    await this._call('Connect');
+                    await this._call(proxy, 'Connect');
                     break;
                 } catch (e) {
                     if (this._cancellable.is_cancelled())
                         return;
-                    if (i === CONNECT_ATTEMPTS - 1 && !this.connected) {
+                    if (i === CONNECT_ATTEMPTS - 1 && !connected()) {
                         this.failed = true;
                         this._report(e);
                     }
@@ -200,13 +264,13 @@ export class BudsDevice extends EventEmitter {
         }
     }
 
-    _call(method) {
-        return this._proxy.call(method, null, Gio.DBusCallFlags.NONE, CONNECT_TIMEOUT_MS, this._cancellable);
+    _call(proxy, method) {
+        return proxy.call(method, null, Gio.DBusCallFlags.NONE, CONNECT_TIMEOUT_MS, this._cancellable);
     }
 
     _report(error) {
         if (!error.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-            console.warn(`Redmi Buds: ${error.message}`);
+            console.warn(`Kulaklık: ${error.message}`);
     }
 
     destroy() {
@@ -217,6 +281,7 @@ export class BudsDevice extends EventEmitter {
         this._managerIds = null;
         this._manager = null;
         this._proxy = null;
+        this._settings = null;
         this.disconnectAll();
     }
 }

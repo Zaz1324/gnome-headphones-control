@@ -6,7 +6,9 @@
     <key name="shortcut-cycle" type="as"><default>['&lt;Super&gt;&lt;Shift&gt;n']</default></key>
     <key name="shortcut-anc" type="as"><default>[]</default></key>
     <key name="shortcut-transparency" type="as"><default>[]</default></key>
+    <key name="shortcut-adaptive" type="as"><default>[]</default></key>
     <key name="shortcut-off" type="as"><default>[]</default></key>
     <key name="shortcut-connect" type="as"><default>[]</default></key>
+    <key name="last-device" type="s"><default>''</default></key>
   </schema>
 </schemalist>

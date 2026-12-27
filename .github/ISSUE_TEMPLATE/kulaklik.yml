@@ -1,0 +1,23 @@
+name: Kulaklık sonucu / Headphone report
+description: Bir model çalıştı, çalışmadı ya da listede yok
+labels: [headphones]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Marka ve model
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: Neler çalışıyor?
+      options:
+        - label: Şarj
+        - label: Gürültü modları
+        - label: Bağlan / kes
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notlar
+      description: Varsa protokolünü anlatan açık kaynaklı projenin adresi ve lisansı. Bluetooth adresini yazma.
