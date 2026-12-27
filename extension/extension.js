@@ -1,0 +1,313 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
+import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
+import St from 'gi://St';
+
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import {QuickMenuToggle, SystemIndicator} from 'resource:///org/gnome/shell/ui/quickSettings.js';
+
+import {BudsDevice} from './device.js';
+
+const PARTS = [['left', 'Sol'], ['right', 'Sağ'], ['case', 'Kutu']];
+const MODES = [['anc', 'Engelleme'], ['off', 'Normal'], ['transparency', 'Şeffaf']];
+const MODE_NAMES = {anc: 'Gürültü engelleme', off: 'Normal mod', transparency: 'Şeffaf mod'};
+const LOW = 20;
+
+const DBUS_PATH = '/org/gnome/Shell/Extensions/RedmiBuds';
+const DBUS_XML = `<node><interface name="org.gnome.Shell.Extensions.RedmiBuds">
+  <method name="Send"><arg type="s" direction="in" name="command"/><arg type="b" direction="out" name="sent"/></method>
+  <property name="State" type="s" access="read"/>
+</interface></node>`;
+
+function ago(time) {
+    const minutes = Math.floor((Date.now() / 1000 - time) / 60);
+    if (minutes < 1)
+        return 'az önce';
+    if (minutes < 60)
+        return `${minutes} dk önce`;
+    if (minutes < 24 * 60)
+        return `${Math.floor(minutes / 60)} sa önce`;
+    return `${Math.floor(minutes / 1440)} gün önce`;
+}
+
+const LevelBar = GObject.registerClass(
+class RedmiBudsLevelBar extends St.Widget {
+    _init() {
+        super._init({style_class: 'redmi-buds-bar', x_expand: true});
+        this._fill = new St.Widget({style_class: 'redmi-buds-fill'});
+        this.add_child(this._fill);
+        this._level = 0;
+    }
+
+    setLevel(level) {
+        this._level = level;
+        this._fill.visible = level > 0;
+        if (level <= LOW)
+            this._fill.add_style_class_name('low');
+        else
+            this._fill.remove_style_class_name('low');
+        this.queue_relayout();
+    }
+
+    vfunc_allocate(box) {
+        this.set_allocation(box);
+        const width = Math.round(box.get_width() * this._level / 100);
+        const rtl = this.text_direction === Clutter.TextDirection.RTL;
+        const x1 = rtl ? box.get_width() - width : 0;
+        this._fill.allocate(new Clutter.ActorBox({x1, y1: 0, x2: x1 + width, y2: box.get_height()}));
+    }
+});
+
+const BudsToggle = GObject.registerClass(
+class RedmiBudsToggle extends QuickMenuToggle {
+    _init(extension, device) {
+        super._init({title: 'Redmi Buds', gicon: extension.icon('buds'), visible: false});
+        this._device = device;
+        this._extension = extension;
+        this.connect('clicked', () => device.toggleConnection().catch(logError));
+
+        this._addLevels();
+        this._addModes();
+        this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        this.menu.addAction('Dokunma ve kısayol ayarları', () => {
+            Main.panel.closeQuickSettings();
+            extension.openPreferences();
+        });
+        this.menu.connect('open-state-changed', (_menu, open) => open && this.sync());
+    }
+
+    _addLevels() {
+        const row = new St.BoxLayout({style_class: 'redmi-buds-parts', x_expand: true});
+        row.layout_manager.homogeneous = true;
+        this._parts = {};
+        for (const [part, name] of PARTS) {
+            const box = new St.BoxLayout({
+                style_class: 'redmi-buds-part', x_expand: true,
+                orientation: Clutter.Orientation.VERTICAL,
+            });
+            const level = new St.Label({style_class: 'redmi-buds-level'});
+            const bar = new LevelBar();
+            const note = new St.Label({style_class: 'redmi-buds-note'});
+            box.add_child(new St.Label({style_class: 'redmi-buds-part-name', text: name}));
+            box.add_child(level);
+            box.add_child(bar);
+            box.add_child(note);
+            row.add_child(box);
+            this._parts[part] = {box, level, bar, note};
+        }
+        this._addRow(row);
+    }
+
+    _addModes() {
+        const row = new St.BoxLayout({style_class: 'redmi-buds-modes', x_expand: true});
+        row.layout_manager.homogeneous = true;
+        this._modes = {};
+        for (const [mode, name] of MODES) {
+            const content = new St.BoxLayout({
+                style_class: 'redmi-buds-mode-box',
+                orientation: Clutter.Orientation.VERTICAL,
+                x_align: Clutter.ActorAlign.CENTER,
+            });
+            content.add_child(new St.Icon({gicon: this._extension.icon(`mode-${mode}`), icon_size: 18}));
+            content.add_child(new St.Label({
+                style_class: 'redmi-buds-mode-label', text: name, x_align: Clutter.ActorAlign.CENTER,
+            }));
+            const button = new St.Button({
+                style_class: 'button redmi-buds-mode', child: content,
+                can_focus: true, x_expand: true, accessible_name: MODE_NAMES[mode],
+            });
+            button.connect('clicked', () => this._device.send({mode}));
+            row.add_child(button);
+            this._modes[mode] = button;
+        }
+        this._addRow(row);
+    }
+
+    _addRow(actor) {
+        const section = new PopupMenu.PopupMenuSection();
+        section.actor.add_child(actor);
+        this.menu.addMenuItem(section);
+    }
+
+    sync() {
+        const device = this._device;
+        this.visible = device.present;
+        if (!device.present)
+            return;
+
+        const {connected} = device;
+        this.title = device.name.replace(/^redmi /i, '');
+        this.checked = connected;
+        this.subtitle = this._status();
+        const mode = device.state?.mode;
+        this.menu.setHeader(this.gicon, device.name, connected
+            ? MODE_NAMES[mode] ?? 'Bağlı'
+            : 'Bağlı değil, son görülen şarj');
+
+        for (const [part, {box, level, bar, note}] of Object.entries(this._parts)) {
+            const value = device.level(part);
+            level.text = value ? `%${value.level}` : '–';
+            bar.setLevel(value?.level ?? 0);
+            if (!value)
+                note.text = 'henüz görülmedi';
+            else if (!value.live)
+                note.text = ago(value.time);
+            else
+                note.text = value.charging ? 'şarj oluyor' : ' ';
+            box[value?.live ? 'remove_style_class_name' : 'add_style_class_name']('redmi-buds-stale');
+        }
+        for (const [name, button] of Object.entries(this._modes)) {
+            button.checked = name === mode;
+            button.reactive = !!mode;
+        }
+    }
+
+    _status() {
+        const device = this._device;
+        if (device.connecting)
+            return 'Bağlanıyor…';
+        if (device.failed)
+            return 'Bağlanamadı';
+        const {left, right} = device.state?.battery ?? {};
+        if (left || right) {
+            return [left && `Sol ${left.level}`, right && `Sağ ${right.level}`]
+                .filter(Boolean).join(' · ');
+        }
+        return device.connected ? 'Bağlı' : null;
+    }
+});
+
+const BudsIndicator = GObject.registerClass(
+class RedmiBudsIndicator extends SystemIndicator {
+    _init(extension, device, settings) {
+        super._init();
+        this._device = device;
+        this._settings = settings;
+        this.add_style_class_name('power-status');
+        this._icon = this._addIndicator();
+        this._icon.gicon = extension.icon('buds');
+        this._icon.visible = false;
+        this._label = new St.Label({y_align: Clutter.ActorAlign.CENTER, visible: false});
+        this.add_child(this._label);
+        this.toggle = new BudsToggle(extension, device);
+        this.quickSettingsItems.push(this.toggle);
+    }
+
+    sync() {
+        const {left, right} = this._device.state?.battery ?? {};
+        const levels = [left, right].filter(Boolean).map(b => b.level);
+        this._label.text = levels.length ? `%${Math.min(...levels)}` : '';
+        this._label.visible = levels.length > 0 && this._settings.get_boolean('show-percentage');
+        this._icon.visible = this._device.connected;
+        this.toggle.sync();
+    }
+
+    destroy() {
+        this.quickSettingsItems.forEach(item => item.destroy());
+        this.quickSettingsItems = [];
+        super.destroy();
+    }
+});
+
+export default class RedmiBudsExtension extends Extension {
+    enable() {
+        this._settings = this.getSettings();
+        this._device = new BudsDevice(this.dir.get_child('helper').get_child('budsd.py').get_path());
+        this._indicator = new BudsIndicator(this, this._device, this._settings);
+        Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
+
+        this._device.connect('changed', () => {
+            this._indicator.sync();
+            this._showPendingMode();
+            this._dbus.emit_property_changed('State', new GLib.Variant('s', this.State));
+        });
+        this._device.connect('arrived', () => this._showArrival());
+        this._settings.connectObject('changed::show-percentage', () => this._indicator.sync(), this);
+
+        this._dbus = Gio.DBusExportedObject.wrapJSObject(DBUS_XML, this);
+        this._dbus.export(Gio.DBus.session, DBUS_PATH);
+
+        this._bind('shortcut-cycle', () => this._cycleMode());
+        for (const [mode] of MODES)
+            this._bind(`shortcut-${mode}`, () => this._requestMode(mode));
+        this._bind('shortcut-connect', () => this._device.toggleConnection().catch(logError));
+    }
+
+    disable() {
+        for (const name of this._bindings)
+            Main.wm.removeKeybinding(name);
+        this._bindings = null;
+        this._dbus.unexport();
+        this._dbus = null;
+        this._settings.disconnectObject(this);
+        this._device.destroy();
+        this._device = null;
+        this._indicator.destroy();
+        this._indicator = null;
+        this._settings = null;
+        this._pendingMode = null;
+    }
+
+    icon(name) {
+        return Gio.icon_new_for_string(`${this.path}/icons/${name}-symbolic.svg`);
+    }
+
+    _bind(name, action) {
+        this._bindings ??= [];
+        this._bindings.push(name);
+        Main.wm.addKeybinding(name, this._settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
+            Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW, action);
+    }
+
+    _cycleMode() {
+        const order = MODES.map(([mode]) => mode);
+        const current = this._pendingMode ?? this._device.state?.mode;
+        this._requestMode(order[(order.indexOf(current) + 1) % order.length]);
+    }
+
+    _requestMode(mode) {
+        if (this._device.send({mode}))
+            this._pendingMode = mode;
+        else
+            Main.osdWindowManager.showAll(this.icon('buds'), 'Kulaklık bağlı değil');
+        this._showPendingMode();
+    }
+
+    // Only shown once the buds confirm, so the on-screen label is never a guess.
+    _showPendingMode() {
+        const mode = this._pendingMode;
+        if (!mode)
+            return;
+        if (!this._device.state) {
+            this._pendingMode = null;
+        } else if (this._device.state.mode === mode) {
+            this._pendingMode = null;
+            Main.osdWindowManager.showAll(this.icon(`mode-${mode}`), MODE_NAMES[mode]);
+        }
+    }
+
+    _showArrival() {
+        if (!this._settings.get_boolean('show-on-connect'))
+            return;
+        const {battery} = this._device.state;
+        const text = PARTS.filter(([part]) => battery[part])
+            .map(([part, name]) => `${name} %${battery[part].level}`).join('   ');
+        if (text)
+            Main.osdWindowManager.showAll(this.icon('buds'), text);
+    }
+
+    // D-Bus, used by the settings window.
+    Send(command) {
+        return this._device.send(JSON.parse(command));
+    }
+
+    get State() {
+        return JSON.stringify(this._device?.state ?? null);
+    }
+}

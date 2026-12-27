@@ -1,0 +1,14 @@
+.redmi-buds-parts { spacing: 18px; padding: 6px 12px 12px; }
+.redmi-buds-part { spacing: 4px; }
+.redmi-buds-part-name { font-size: 0.9em; opacity: 0.7; }
+.redmi-buds-level { font-size: 1.5em; font-weight: 700; font-feature-settings: "tnum"; }
+.redmi-buds-note { font-size: 0.8em; opacity: 0.7; }
+.redmi-buds-bar { height: 4px; border-radius: 2px; background-color: rgba(128, 128, 128, 0.35); }
+.redmi-buds-fill { height: 4px; border-radius: 2px; background-color: -st-accent-color; }
+.redmi-buds-fill.low { background-color: #e5493a; }
+.redmi-buds-stale { opacity: 0.55; }
+.redmi-buds-modes { spacing: 6px; padding: 0 12px 8px; }
+.redmi-buds-mode { border-radius: 12px; padding: 9px 4px; }
+.redmi-buds-mode:checked { background-color: -st-accent-color; color: -st-accent-fg-color; }
+.redmi-buds-mode-box { spacing: 5px; }
+.redmi-buds-mode-label { font-size: 0.85em; }
