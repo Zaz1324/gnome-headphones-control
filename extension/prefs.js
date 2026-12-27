@@ -19,7 +19,7 @@ const TAPS = [['single', N_('Single tap')], ['double', N_('Double tap')], ['trip
 const TAP_ACTIONS = [[8, N_('None')], [1, N_('Play / pause')], [3, N_('Next track')], [2, N_('Previous track')],
     [4, N_('Volume up')], [5, N_('Volume down')]];
 const LONG_ACTIONS = [[8, N_('None')], [6, N_('Switch noise mode')], [0, N_('Voice assistant')]];
-const CYCLES = [[7, N_('All three modes')], [6, N_('ANC ↔ transparency')], [3, N_('Noise cancelling ↔ off')], [5, N_('Transparency ↔ off')]];
+const CYCLES = [[7, N_('All three modes')], [6, N_('ANC ↔ transparency')], [3, N_('ANC ↔ off')], [5, N_('Transparency ↔ off')]];
 const SHORTCUTS = [['shortcut-cycle', N_('Next noise mode')], ['shortcut-anc', N_('Noise cancelling')],
     ['shortcut-adaptive', N_('Adaptive mode')], ['shortcut-off', N_('Noise control off')], ['shortcut-transparency', N_('Transparency mode')],
     ['shortcut-connect', N_('Connect / disconnect')]];
