@@ -95,14 +95,12 @@ function readHistory() {
 }
 
 export default class RedmiBudsPreferences extends ExtensionPreferences {
-    async fillPreferencesWindow(window) {
+    fillPreferencesWindow(window) {
         const settings = this.getSettings();
         window.set_default_size(560, 720);
 
-        const buds = await new Promise((resolve, reject) => {
-            new BudsProxy(Gio.DBus.session, 'org.gnome.Shell', '/org/gnome/Shell/Extensions/RedmiBuds',
-                (proxy, error) => error ? reject(error) : resolve(proxy));
-        });
+        // Not async: GNOME 46 does not wait for it and would find an empty window.
+        const buds = new BudsProxy(Gio.DBus.session, 'org.gnome.Shell', '/org/gnome/Shell/Extensions/RedmiBuds');
 
         window.add(this._historyPage(settings));
         window.add(this._shortcutPage(settings, window));
