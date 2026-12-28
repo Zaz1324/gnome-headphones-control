@@ -202,17 +202,19 @@ class Tray:
         add(91, label(_("Quit")), self.loop.quit)
         self.items, self.actions = rows, actions
 
+    def _rows(self):
+        """Properties by id; 0 is the menu itself."""
+        return {0: {"children-display": GLib.Variant("s", "submenu")}, **dict(self.items)}
+
     def _menu_call(self, method, arguments):
         if method == "GetLayout":
             children = [GLib.Variant("(ia{sv}av)", (n, p, [])) for n, p in self.items] if arguments[0] == 0 else []
-            root = {"children-display": GLib.Variant("s", "submenu")} if arguments[0] == 0 \
-                else dict(self.items).get(arguments[0], {})
-            return self.revision, (arguments[0], root, children)
+            return self.revision, (arguments[0], self._rows().get(arguments[0], {}), children)
         if method == "GetGroupProperties":
             wanted = arguments[0]
-            return ([(n, p) for n, p in self.items if not wanted or n in wanted],)
+            return ([(n, p) for n, p in self._rows().items() if not wanted or n in wanted],)
         if method == "GetProperty":
-            return (dict(self.items).get(arguments[0], {}).get(arguments[1], GLib.Variant("s", "")),)
+            return (self._rows().get(arguments[0], {}).get(arguments[1], GLib.Variant("s", "")),)
         if method == "Event":
             self._event(*arguments[:2])
         if method == "EventGroup":

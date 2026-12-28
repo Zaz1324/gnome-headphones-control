@@ -178,6 +178,8 @@ class Desktop(unittest.TestCase):
         self.assertEqual(self.call(self.item, "/MenuBar", *menu, "AboutToShow", "(i)", (0,)), (False,))
         self.assertEqual(self.call(self.item, "/MenuBar", *menu, "AboutToShowGroup", "(ai)", ([0],)), ([], []))
         self.assertTrue(self.call(self.item, "/MenuBar", *menu, "GetGroupProperties", "(aias)", ([], []))[0])
+        self.assertEqual(self.call(self.item, "/MenuBar", *menu, "GetGroupProperties", "(aias)", ([0], [])),
+                         ([(0, {"children-display": "submenu"})],))
         self.assertEqual(self.call(self.item, "/MenuBar", *menu, "GetProperty", "(is)", (91, "label")), ("Quit",))
         self.assertEqual(self.call(self.item, "/MenuBar", *menu, "EventGroup", "(a(isvu))",
                                    ([(1, "clicked", GLib.Variant("i", 0), 0)],)), ([],))

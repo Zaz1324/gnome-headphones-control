@@ -29,6 +29,7 @@ Architecture: all
 Maintainer: Zaz1324 <108582212+Zaz1324@users.noreply.github.com>
 Installed-Size: $(du -sk "$root/usr" | cut -f1)
 Depends: python3 (>= 3.10), python3-gi, bluez
+Recommends: librsvg2-common
 Section: sound
 Priority: optional
 Homepage: https://github.com/Zaz1324/gnome-headphones-control
