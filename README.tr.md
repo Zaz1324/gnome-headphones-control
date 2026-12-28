@@ -4,7 +4,9 @@
 
 **Kulaklığının şarjını gör, gürültü engellemeyi değiştir. Her Linux masaüstünde, telefon uygulaması olmadan.**
 
-PICTURES
+<img src="docs/demo.gif" width="320" alt="GNOME hızlı ayarları: sol, sağ ve kutu şarjı, gürültü modları arasında geçiş">
+
+*GNOME eklentisi, sahte kulaklıkla çekildi*
 
 - Sol, sağ ve kutu şarjı ayrı ayrı; kulak üstü modellerde tek değer. Şarj azalınca uyarır.
 - Gürültü engelleme / uyarlamalı / normal / şeffaf: kulaklıkta hangisi varsa.
