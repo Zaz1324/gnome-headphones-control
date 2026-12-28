@@ -171,7 +171,7 @@ class Tray:
         def add(number, properties, action=None):
             if action:
                 actions[number] = action
-            elif properties is not separator:
+            elif properties is not separator and not 10 <= number < 20:     # greyed out, the levels are hard to read
                 properties["enabled"] = GLib.Variant("b", False)
             rows.append((number, properties))
 
