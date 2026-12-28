@@ -34,7 +34,10 @@ Then log out and back in. To uninstall, run `./install.sh remove`.
 
 > **Only the Redmi Buds 6 Lite has been tested on real hardware.** The other drivers are ported from the
 > open-source projects listed in [CREDITS.md](CREDITS.md) and tested with recorded or hand-made data.
-> They are expected to work, not guaranteed. [Tell us how yours does](https://github.com/Zaz1324/gnome-headphones-control/issues/new/choose).
+> They are expected to work, not guaranteed.
+>
+> **Do you own another model? [Record it in about five minutes](CONTRIBUTING.md#record-your-headphones), no coding needed.**
+> The tests then make sure it keeps working. [Models we are looking for](WANTED.md)
 
 | Brand | Models | Battery | Noise control |
 |---|---|---|---|
@@ -102,7 +105,8 @@ The history stays on your computer, in `~/.local/state/redmi-buds/`.
 
 ## Contributing
 
-Code, translations and "works / does not work on my model" reports are all welcome: [CONTRIBUTING.md](CONTRIBUTING.md).
+The easiest way to help is to [record your headphones](CONTRIBUTING.md#record-your-headphones). Code, translations and
+reports are welcome too: [CONTRIBUTING.md](CONTRIBUTING.md). What is missing most is in [WANTED.md](WANTED.md).
 
 ## License
 

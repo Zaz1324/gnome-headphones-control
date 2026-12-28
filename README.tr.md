@@ -29,6 +29,9 @@ Gerçek cihazda yalnızca **Redmi Buds 6 Lite** denendi. Diğer sürücüler aş
 projelerden uyarlandı ve kayıtlı ya da elle hazırlanmış verilerle sınandı; çalışmaları beklenir
 ama garanti değildir. Sorun görürsen bir issue aç.
 
+**Başka bir modelin mi var?** [Beş dakikada kaydet](CONTRIBUTING.md#record-your-headphones), kod yazman gerekmez.
+Testler modelinin bozulmamasını sağlar. [Aranan modeller](WANTED.md)
+
 | Marka | Modeller | Şarj | Gürültü modu |
 |---|---|---|---|
 | Redmi | Buds 3 Pro, 5 Pro, 6, 6 Lite, 6 Pro | ✓ | ✓ |
@@ -78,8 +81,8 @@ Geçmiş yalnızca bu bilgisayarda, `~/.local/state/redmi-buds/` içinde durur. 
 
 ## Katkı
 
-Herkes katkı gönderebilir, kod yazmadan kulaklığının sonucunu bildirmek de yeter:
-[CONTRIBUTING.md](CONTRIBUTING.md). Öneriler proje sahibinin onayıyla `main` dalına girer.
+Herkes katkı gönderebilir. En kolayı, kod yazmadan [kulaklığını kaydetmek](CONTRIBUTING.md#record-your-headphones).
+Diğer yollar: [CONTRIBUTING.md](CONTRIBUTING.md), en çok aranan işler: [WANTED.md](WANTED.md). Öneriler proje sahibinin onayıyla `main` dalına girer.
 
 ## Lisans
 
