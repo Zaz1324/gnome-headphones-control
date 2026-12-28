@@ -1,0 +1,113 @@
+"""A private D-Bus with a pretend BlueZ, tray panel and notification service.
+
+    python3 tests/fake_desktop.py       runs it on the bus given by DBUS_SYSTEM_BUS_ADDRESS
+
+Everything around the headphones can be tried this way without Bluetooth.
+"""
+import json
+import sys
+
+from gi.repository import Gio, GLib
+
+DEVICE_XML = """<node><interface name="org.bluez.Device1">
+  <method name="Connect"/><method name="Disconnect"/>
+  <property name="Address" type="s" access="read"/><property name="Alias" type="s" access="read"/>
+  <property name="Icon" type="s" access="read"/><property name="Paired" type="b" access="read"/>
+  <property name="Connected" type="b" access="read"/><property name="UUIDs" type="as" access="read"/>
+</interface><interface name="org.bluez.Battery1"><property name="Percentage" type="y" access="read"/></interface></node>"""
+MANAGER_XML = """<node><interface name="org.freedesktop.DBus.ObjectManager">
+  <method name="GetManagedObjects"><arg type="a{oa{sa{sv}}}" direction="out"/></method>
+  <signal name="InterfacesAdded"><arg type="o"/><arg type="a{sa{sv}}"/></signal>
+  <signal name="InterfacesRemoved"><arg type="o"/><arg type="as"/></signal>
+</interface></node>"""
+WATCHER_XML = """<node><interface name="org.kde.StatusNotifierWatcher">
+  <method name="RegisterStatusNotifierItem"><arg type="s" direction="in"/></method>
+  <method name="Registered"><arg type="as" direction="out"/></method>
+</interface></node>"""
+NOTIFY_XML = """<node><interface name="org.freedesktop.Notifications">
+  <method name="Notify"><arg type="s" direction="in"/><arg type="u" direction="in"/><arg type="s" direction="in"/>
+    <arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="as" direction="in"/>
+    <arg type="a{sv}" direction="in"/><arg type="i" direction="in"/><arg type="u" direction="out"/></method>
+  <method name="Shown"><arg type="as" direction="out"/></method>
+</interface></node>"""
+
+DEVICES = [("AA:BB:CC:00:00:01", "Redmi Buds 6 Lite", "audio-headset", 80),
+           ("AA:BB:CC:00:00:02", "WH-1000XM4", "audio-headphones", None),
+           ("AA:BB:CC:00:00:03", "Some Keyboard", "input-keyboard", 50)]
+
+
+class Desktop:
+    def __init__(self, panel=True, notifications=True):
+        self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+        self.devices, self.registered, self.shown, self.failures = {}, [], [], 0
+        for address, name, icon, level in DEVICES:
+            path = "/org/bluez/hci0/dev_" + address.replace(":", "_")
+            self.devices[path] = {"Address": GLib.Variant("s", address), "Alias": GLib.Variant("s", name),
+                                  "Icon": GLib.Variant("s", icon), "Paired": GLib.Variant("b", True),
+                                  "Connected": GLib.Variant("b", False), "UUIDs": GLib.Variant("as", []),
+                                  "Percentage": GLib.Variant("y", level or 0), "level": level}
+            for interface in Gio.DBusNodeInfo.new_for_xml(DEVICE_XML).interfaces:
+                if level is not None or not interface.name.endswith("Battery1"):
+                    self.bus.register_object(path, interface, self.device_call, self.device_get, None)
+        self.export("/", MANAGER_XML, lambda *_: ({p: self.interfaces(p) for p in self.devices},))
+        self.own("org.bluez")
+        if notifications:
+            self.export("/org/freedesktop/Notifications", NOTIFY_XML, self.notify)
+            self.own("org.freedesktop.Notifications")
+        if panel:
+            self.export("/StatusNotifierWatcher", WATCHER_XML, self.watcher)
+            self.own("org.kde.StatusNotifierWatcher")
+
+    def own(self, name):
+        self.bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "RequestName",
+                           GLib.Variant("(su)", (name, 4)), None, Gio.DBusCallFlags.NONE, -1, None)
+
+    def export(self, path, xml, handler):
+        interface = Gio.DBusNodeInfo.new_for_xml(xml).interfaces[0]
+
+        def call(_bus, _sender, _path, _interface, method, arguments, invocation):
+            types = "".join(a.signature for a in interface.lookup_method(method).out_args)
+            result = handler(method, arguments.unpack())
+            invocation.return_value(GLib.Variant(f"({types})", result) if types else None)
+        self.bus.register_object(path, interface, call, None, None)
+
+    def interfaces(self, path):
+        device = self.devices[path]
+        found = {"org.bluez.Device1": {k: v for k, v in device.items() if k not in ("Percentage", "level")}}
+        if device["level"] is not None:
+            found["org.bluez.Battery1"] = {"Percentage": device["Percentage"]}
+        return found
+
+    def device_get(self, _bus, _sender, path, _interface, name):
+        return self.devices[path][name]
+
+    def device_call(self, _bus, _sender, path, _interface, method, _arguments, invocation):
+        if method == "Connect" and self.failures:
+            self.failures -= 1
+            invocation.return_dbus_error("org.bluez.Error.Failed", "br-connection-page-timeout")
+            return
+        self.devices[path]["Connected"] = GLib.Variant("b", method == "Connect")
+        self.bus.emit_signal(None, path, "org.freedesktop.DBus.Properties", "PropertiesChanged", GLib.Variant(
+            "(sa{sv}as)", ("org.bluez.Device1", {"Connected": self.devices[path]["Connected"]}, [])))
+        invocation.return_value(None)
+
+    def watcher(self, method, arguments):
+        if method == "RegisterStatusNotifierItem":
+            self.registered.append(arguments[0])
+            return None
+        return (self.registered,)
+
+    def notify(self, method, arguments):
+        if method == "Notify":
+            self.shown.append(arguments[3])
+            return (len(self.shown),)
+        return (self.shown,)
+
+
+if __name__ == "__main__":
+    in_shell = "--no-notifications" in sys.argv         # GNOME Shell brings its own
+    desktop = Desktop(panel=not in_shell, notifications=not in_shell)
+    if "--fail-once" in sys.argv:
+        desktop.failures = 1
+    print("ready", flush=True)
+    GLib.MainLoop().run()

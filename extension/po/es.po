@@ -188,3 +188,24 @@ msgstr "Estos auriculares no tienen este modo"
 
 msgid "Headphones not connected"
 msgstr "Auriculares no conectados"
+
+msgid "Connect"
+msgstr "Conectar"
+
+msgid "Disconnect"
+msgstr "Desconectar"
+
+msgid "Quit"
+msgstr "Salir"
+
+msgid "Low battery"
+msgstr "Batería baja"
+
+msgid "Not connected"
+msgstr "Sin conexión"
+
+msgid "last seen"
+msgstr "último valor"
+
+msgid "No paired headphones"
+msgstr "No hay auriculares emparejados"

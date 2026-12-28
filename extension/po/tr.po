@@ -188,3 +188,24 @@ msgstr "Bu kulaklıkta bu mod yok"
 
 msgid "Headphones not connected"
 msgstr "Kulaklık bağlı değil"
+
+msgid "Connect"
+msgstr "Bağlan"
+
+msgid "Disconnect"
+msgstr "Bağlantıyı kes"
+
+msgid "Quit"
+msgstr "Çık"
+
+msgid "Low battery"
+msgstr "Pil az"
+
+msgid "Not connected"
+msgstr "Bağlı değil"
+
+msgid "last seen"
+msgstr "son görülen"
+
+msgid "No paired headphones"
+msgstr "Eşleştirilmiş kulaklık yok"

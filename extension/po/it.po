@@ -188,3 +188,24 @@ msgstr "Queste cuffie non hanno questa modalità"
 
 msgid "Headphones not connected"
 msgstr "Cuffie non connesse"
+
+msgid "Connect"
+msgstr "Connetti"
+
+msgid "Disconnect"
+msgstr "Disconnetti"
+
+msgid "Quit"
+msgstr "Esci"
+
+msgid "Low battery"
+msgstr "Batteria scarica"
+
+msgid "Not connected"
+msgstr "Non connesso"
+
+msgid "last seen"
+msgstr "ultimo valore"
+
+msgid "No paired headphones"
+msgstr "Nessuna cuffia associata"

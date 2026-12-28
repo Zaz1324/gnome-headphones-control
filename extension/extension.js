@@ -31,6 +31,19 @@ const DBUS_XML = `<node><interface name="org.gnome.Shell.Extensions.RedmiBuds">
   <property name="State" type="s" access="read"/>
 </interface></node>`;
 
+// GNOME 46 and 47 only know `vertical`, 51 only `orientation`.
+const VERTICAL = 'orientation' in St.BoxLayout.prototype
+    ? {orientation: Clutter.Orientation.VERTICAL} : {vertical: true};
+
+// Before GNOME 49, show() took the monitor first, -1 for all of them.
+function showOsd(icon, text) {
+    const osd = Main.osdWindowManager;
+    if (osd.showAll)
+        osd.showAll(icon, text);
+    else
+        osd.show(-1, icon, text);
+}
+
 const percent = level => _('{n}%').replace('{n}', level);
 
 function ago(time) {
@@ -100,7 +113,7 @@ class RedmiHeadphonesToggle extends QuickMenuToggle {
         for (const [part, name] of PARTS) {
             const box = new St.BoxLayout({
                 style_class: 'redmi-buds-part', x_expand: true,
-                orientation: Clutter.Orientation.VERTICAL,
+                ...VERTICAL,
             });
             const level = new St.Label({style_class: 'redmi-buds-level'});
             const bar = new LevelBar();
@@ -122,7 +135,7 @@ class RedmiHeadphonesToggle extends QuickMenuToggle {
         for (const [mode, name] of MODES) {
             const content = new St.BoxLayout({
                 style_class: 'redmi-buds-mode-box',
-                orientation: Clutter.Orientation.VERTICAL,
+                ...VERTICAL,
                 x_align: Clutter.ActorAlign.CENTER,
             });
             content.add_child(new St.Icon({gicon: this._extension.icon(`mode-${mode}`), icon_size: 18}));
@@ -308,7 +321,7 @@ export default class RedmiBudsExtension extends Extension {
             this._pendingMode = mode;
             this._requestedAt = Date.now();
         } else {
-            Main.osdWindowManager.showAll(this._indicator.toggle.gicon,
+            showOsd(this._indicator.toggle.gicon,
                 connected ? _('These headphones do not have this mode') : _('Headphones not connected'));
         }
         this._showPendingMode();
@@ -323,7 +336,7 @@ export default class RedmiBudsExtension extends Extension {
             this._pendingMode = null;
         } else if (this._device.state.mode === mode) {
             this._pendingMode = null;
-            Main.osdWindowManager.showAll(this.icon(`mode-${mode}`), _(MODE_NAMES[mode]));
+            showOsd(this.icon(`mode-${mode}`), _(MODE_NAMES[mode]));
         }
     }
 
@@ -334,7 +347,7 @@ export default class RedmiBudsExtension extends Extension {
         const text = PARTS.filter(([part]) => battery[part])
             .map(([part, name]) => `${_(name)} ${percent(battery[part].level)}`).join('   ');
         if (text)
-            Main.osdWindowManager.showAll(this._indicator.toggle.gicon, text);
+            showOsd(this._indicator.toggle.gicon, text);
     }
 
     // D-Bus, used by the settings window.
@@ -343,6 +356,7 @@ export default class RedmiBudsExtension extends Extension {
     }
 
     get State() {
-        return JSON.stringify(this._device?.state ?? null);
+        const state = this._device?.state;
+        return JSON.stringify(state ? {...state, name: this._device.name} : null);
     }
 }

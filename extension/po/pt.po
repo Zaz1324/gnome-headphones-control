@@ -188,3 +188,24 @@ msgstr "Estes fones não têm este modo"
 
 msgid "Headphones not connected"
 msgstr "Fones não conectados"
+
+msgid "Connect"
+msgstr "Conectar"
+
+msgid "Disconnect"
+msgstr "Desconectar"
+
+msgid "Quit"
+msgstr "Sair"
+
+msgid "Low battery"
+msgstr "Bateria fraca"
+
+msgid "Not connected"
+msgstr "Não conectado"
+
+msgid "last seen"
+msgstr "último valor"
+
+msgid "No paired headphones"
+msgstr "Nenhum fone pareado"

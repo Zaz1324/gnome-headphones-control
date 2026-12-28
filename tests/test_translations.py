@@ -15,6 +15,8 @@ class Translations(unittest.TestCase):
         used = set()
         for file in (ROOT / "extension").glob("*.js"):
             used |= set(re.findall(r"\bN?_\('([^']*)'\)", file.read_text(encoding="utf-8")))
+        for file in (ROOT / "desktop").glob("*.py"):
+            used |= set(re.findall(r"\b_\([\"']([^\"']*)[\"']\)", file.read_text(encoding="utf-8")))
         self.assertGreater(len(used), 40)
         for po in (ROOT / "extension/po").glob("*.po"):
             self.assertEqual(set(read_po(po.read_text(encoding="utf-8"))) - {""}, used, po.name)

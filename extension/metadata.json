@@ -2,9 +2,9 @@
   "uuid": "headphones-control@zaz1324.github.io",
   "name": "Headphones Control",
   "description": "Battery levels and noise control for Bluetooth headphones and earbuds, in quick settings.\n\n* Left, right and case battery, with the last seen levels\n* Noise cancelling, adaptive, off and transparency, where the headphones support it\n* Keyboard shortcuts, connect and disconnect\n\nRuns a small Python 3 helper while headphones are connected, because the shell cannot open Bluetooth sockets itself. Nothing is sent over the internet. The list of supported models is on the project page.",
-  "shell-version": ["49", "50"],
+  "shell-version": ["46", "47", "48", "49", "50", "51"],
   "settings-schema": "org.gnome.shell.extensions.redmi-buds",
   "gettext-domain": "headphones-control",
   "url": "https://github.com/Zaz1324/gnome-headphones-control",
-  "version-name": "2.1"
+  "version-name": "3.0"
 }

@@ -188,3 +188,24 @@ msgstr "Ce casque n’a pas ce mode"
 
 msgid "Headphones not connected"
 msgstr "Casque non connecté"
+
+msgid "Connect"
+msgstr "Connecter"
+
+msgid "Disconnect"
+msgstr "Déconnecter"
+
+msgid "Quit"
+msgstr "Quitter"
+
+msgid "Low battery"
+msgstr "Batterie faible"
+
+msgid "Not connected"
+msgstr "Non connecté"
+
+msgid "last seen"
+msgstr "dernière valeur"
+
+msgid "No paired headphones"
+msgstr "Aucun casque appairé"

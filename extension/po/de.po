@@ -188,3 +188,24 @@ msgstr "Diese Kopfhörer haben diesen Modus nicht"
 
 msgid "Headphones not connected"
 msgstr "Kopfhörer nicht verbunden"
+
+msgid "Connect"
+msgstr "Verbinden"
+
+msgid "Disconnect"
+msgstr "Trennen"
+
+msgid "Quit"
+msgstr "Beenden"
+
+msgid "Low battery"
+msgstr "Akku fast leer"
+
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+msgid "last seen"
+msgstr "zuletzt gesehen"
+
+msgid "No paired headphones"
+msgstr "Keine gekoppelten Kopfhörer"

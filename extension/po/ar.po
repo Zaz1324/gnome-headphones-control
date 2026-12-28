@@ -188,3 +188,24 @@ msgstr "هذا الوضع غير متوفر في هذه السماعات"
 
 msgid "Headphones not connected"
 msgstr "السماعات غير متصلة"
+
+msgid "Connect"
+msgstr "اتصال"
+
+msgid "Disconnect"
+msgstr "قطع الاتصال"
+
+msgid "Quit"
+msgstr "إنهاء"
+
+msgid "Low battery"
+msgstr "البطارية منخفضة"
+
+msgid "Not connected"
+msgstr "غير متصل"
+
+msgid "last seen"
+msgstr "آخر قيمة"
+
+msgid "No paired headphones"
+msgstr "لا توجد سماعات مقترنة"

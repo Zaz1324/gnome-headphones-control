@@ -1,0 +1,288 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Battery and noise control for Bluetooth headphones, on any Linux desktop.
+
+usage: headphonectl [COMMAND]
+
+  status            battery levels and noise mode (default)
+  status --json     the same for scripts
+  mode [MODE]       show or set the mode: anc, adaptive, off, transparency
+  next              switch to the next noise mode; bind this to a key
+  connect           connect the headphones used last
+  disconnect        disconnect them
+  waybar            keep printing the state for a Waybar custom module
+  tray              the tray icon; starts by itself after login
+"""
+import json
+import pathlib
+import select
+import signal
+import subprocess
+import sys
+import time
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+try:
+    from gi.repository import Gio, GLib
+except ImportError:
+    sys.exit("headphonectl needs PyGObject. Debian, Ubuntu: sudo apt install python3-gi · "
+             "Fedora: sudo dnf install python3-gobject · Arch: sudo pacman -S python-gobject")
+
+from device import Headphones, basic_state, bluez, bluez_level, by_last_use, helper_path, load_last, paired, value
+
+ORDER = ("anc", "adaptive", "off", "transparency")
+OURS = ("io.github.zaz1324.HeadphonesControl", "/io/github/zaz1324/HeadphonesControl",
+        "io.github.zaz1324.HeadphonesControl")
+SHELL = ("org.gnome.Shell", "/org/gnome/Shell/Extensions/RedmiBuds", "org.gnome.Shell.Extensions.RedmiBuds")
+NAMES = {"left": "Left", "right": "Right", "case": "Case", "single": "Battery"}
+WAIT = 25           # seconds a driver may need to find its channel
+
+
+def fail(text):
+    sys.exit(f"headphonectl: {text}")
+
+
+class Running:
+    """The tray icon or the GNOME extension, whichever holds the connection."""
+
+    def __init__(self, bus, address):
+        self.bus, self.address = bus, address
+
+    @classmethod
+    def find(cls):
+        try:
+            bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        except GLib.Error:
+            return None                 # no desktop session, such as over SSH
+        for address in (OURS, SHELL):
+            found = cls(bus, address)
+            try:
+                found.state()
+                return found
+            except GLib.Error:
+                continue
+        return None
+
+    def _call(self, interface, method, arguments):
+        return self.bus.call_sync(self.address[0], self.address[1], interface, method, arguments, None,
+                                  Gio.DBusCallFlags.NO_AUTO_START, 5000, None).unpack()
+
+    def state(self):
+        text = self._call("org.freedesktop.DBus.Properties", "Get",
+                          GLib.Variant("(ss)", (self.address[2], "State")))[0]
+        state = json.loads(text)
+        return state if state and state.get("driver") else None
+
+    def switch(self, mode):
+        if not self._call(self.address[2], "Send", GLib.Variant("(s)", (json.dumps({"mode": mode}),)))[0]:
+            return False
+        loop = GLib.MainLoop()
+        waited = [0]
+
+        def check():
+            waited[0] += 1
+            state = self.state()
+            if (state and state["mode"] == mode) or waited[0] > 30:
+                loop.quit()
+                return False
+            return True
+        GLib.timeout_add(100, check)
+        loop.run()
+        state = self.state()
+        return bool(state) and state["mode"] == mode
+
+
+class Direct:
+    """Nothing is running: talk to the headphones ourselves for a moment."""
+
+    def __init__(self, manager, proxy):
+        self.manager, self.proxy = manager, proxy
+        self.process = subprocess.Popen(
+            [sys.executable, str(helper_path()), value(proxy, "Address"), value(proxy, "Alias") or "",
+             ",".join(value(proxy, "UUIDs") or [])],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        level = bluez_level(manager, proxy)
+        self.basic = basic_state(level) if level is not None else None
+        if level is not None:
+            self._write({"level": level})
+        self._state = self._read()
+
+    def _write(self, command):
+        try:
+            self.process.stdin.write(json.dumps(command) + "\n")
+            self.process.stdin.flush()
+        except BrokenPipeError:
+            pass
+
+    def _read(self, seconds=WAIT):
+        if not select.select([self.process.stdout], [], [], seconds)[0]:
+            return None
+        line = self.process.stdout.readline()
+        return json.loads(line) if line else None
+
+    def state(self):
+        return self._state or self.basic
+
+    def switch(self, mode):
+        self._write({"mode": mode})
+        while state := self._read(4):
+            self._state = state
+            if state["mode"] == mode:
+                return True
+        return False
+
+
+def find_headphones():
+    try:
+        manager = bluez()
+    except GLib.Error as error:
+        fail(f"cannot reach Bluetooth: {error.message}")
+    if not manager.get_name_owner():
+        fail("the Bluetooth service (bluetoothd) is not running")
+    found = paired(manager)
+    if not found:
+        fail("no paired headphones. Pair them in your Bluetooth settings first.")
+    found.sort(key=lambda p: not value(p, "Connected"))
+    return manager, found
+
+
+def open_connection():
+    """(name, connection, state) of the connected headphones."""
+    manager, found = find_headphones()
+    if not value(found[0], "Connected"):
+        fail(f"{value(found[0], 'Alias')} is not connected. Try: headphonectl connect")
+    connection = Running.find() or Direct(manager, found[0])
+    state, deadline = connection.state(), time.monotonic() + WAIT
+    while not state and isinstance(connection, Running) and time.monotonic() < deadline:
+        time.sleep(0.3)                 # connected a moment ago, still finding the channel
+        state = connection.state()
+    if not state:
+        fail(f"{value(found[0], 'Alias')} is connected but reports nothing yet")
+    return state.get("name") or value(found[0], "Alias"), connection, state
+
+
+def status(as_json):
+    name, _connection, state = open_connection()
+    if as_json:
+        print(json.dumps({"name": name, "mode": state["mode"], "modes": state["modes"], "battery": state["battery"]}))
+        return
+    print(name)
+    for part, title in NAMES.items():
+        reading = state["battery"].get(part)
+        if reading:
+            print(f"  {title:<8} {reading['level']:>3}%{'  charging' if reading['charging'] else ''}")
+    if state["modes"]:
+        print(f"  {'Mode':<8} {state['mode'] or 'unknown'}  ({', '.join(m for m in ORDER if m in state['modes'])})")
+
+
+def set_mode(wanted):
+    _name, connection, state = open_connection()
+    modes = [m for m in ORDER if m in state["modes"]]
+    if not modes:
+        fail("these headphones have no noise modes that can be changed")
+    if wanted is None:
+        print(state["mode"])
+        return
+    if wanted == "next":
+        wanted = modes[(modes.index(state["mode"]) + 1) % len(modes)] if state["mode"] in modes else modes[0]
+    if wanted not in modes:
+        fail(f"no mode {wanted!r}; these headphones have: {', '.join(modes)}")
+    if not connection.switch(wanted):
+        fail("the headphones did not confirm the change")
+    print(wanted)
+
+
+def change_connection(connect):
+    _manager, found = find_headphones()
+    if connect and value(found[0], "Connected"):
+        print(f"{value(found[0], 'Alias')} is already connected")
+        return
+    if connect:
+        proxy = (by_last_use(found, load_last()) or found)[0]
+    else:
+        proxy = found[0]
+        if not value(proxy, "Connected"):
+            fail("nothing is connected")
+    for attempt in range(3 if connect else 1):
+        try:
+            proxy.call_sync("Connect" if connect else "Disconnect", None, Gio.DBusCallFlags.NONE, 45000, None)
+            break
+        except GLib.Error as error:
+            if attempt == 2 or not connect:
+                fail(f"could not {'connect' if connect else 'disconnect'}: {error.message}")
+    print(f"{value(proxy, 'Alias')} {'connected' if connect else 'disconnected'}")
+
+
+def waybar():
+    previous = [None]
+
+    def show(state, tooltip):
+        text = json.dumps({"text": "", "class": "disconnected"} if state is None else {
+            "text": f"{state}%", "percentage": state, "class": "low" if state <= 20 else "connected",
+            "tooltip": tooltip}, ensure_ascii=False)
+        if text != previous[0]:
+            previous[0] = text
+            print(text, flush=True)
+
+    def from_state(state):
+        if not state:
+            show(None, "")
+            return
+        levels = [b["level"] for part, b in state["battery"].items() if b and part != "case"]
+        lines = [state.get("name") or "Headphones"]
+        lines += [f"{NAMES[part]}: {b['level']}%" for part, b in state["battery"].items() if b]
+        if state["mode"]:
+            lines.append(f"Mode: {state['mode']}")
+        show(min(levels) if levels else None, "\n".join(lines))
+
+    running = Running.find()
+    loop = GLib.MainLoop()
+    if running:                         # share its connection
+        def update():
+            nonlocal running
+            try:
+                from_state(running.state())
+            except GLib.Error:
+                loop.quit()             # it went away; Waybar starts us again
+        running.bus.signal_subscribe(running.address[0], "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                                     running.address[1], None, Gio.DBusSignalFlags.NONE, lambda *_: update())
+        Gio.bus_watch_name_on_connection(running.bus, running.address[0], Gio.BusNameWatcherFlags.NONE,
+                                         None, lambda *_: loop.quit())
+        update()
+    else:
+        holder = []
+        device = Headphones(lambda: holder and from_state(
+            {**holder[0].state, "name": holder[0].name} if holder[0].state else None))
+        holder.append(device)
+        from_state(None)
+    for number in (signal.SIGINT, signal.SIGTERM):
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, number, loop.quit)
+    loop.run()
+
+
+def main(arguments):
+    command, *rest = arguments or ["status"]
+    if command in ("-h", "--help", "help"):
+        print(__doc__.strip())
+    elif command == "status" and rest in ([], ["--json"]):
+        status(bool(rest))
+    elif command == "mode" and len(rest) < 2:
+        set_mode(rest[0] if rest else None)
+    elif command == "next" and not rest:
+        set_mode("next")
+    elif command in ("connect", "disconnect") and not rest:
+        change_connection(command == "connect")
+    elif command == "waybar" and not rest:
+        waybar()
+    elif command == "tray" and not rest:
+        from tray import run
+        return run()
+    else:
+        fail(f"unknown command {' '.join(arguments)!r}. See: headphonectl --help")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

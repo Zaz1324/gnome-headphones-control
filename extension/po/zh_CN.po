@@ -188,3 +188,24 @@ msgstr "此耳机没有该模式"
 
 msgid "Headphones not connected"
 msgstr "耳机未连接"
+
+msgid "Connect"
+msgstr "连接"
+
+msgid "Disconnect"
+msgstr "断开连接"
+
+msgid "Quit"
+msgstr "退出"
+
+msgid "Low battery"
+msgstr "电量低"
+
+msgid "Not connected"
+msgstr "未连接"
+
+msgid "last seen"
+msgstr "上次的值"
+
+msgid "No paired headphones"
+msgstr "没有已配对的耳机"
