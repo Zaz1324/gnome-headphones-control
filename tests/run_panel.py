@@ -108,11 +108,18 @@ def main(panel, pictures):
         wait("battery arrives", lambda: json.loads(get(OURS, PATH, OURS, "State"))["battery"]["left"]["level"] == 85)
         time.sleep(6 if panel == "plasma" else 2)
         picture("icon")
-        for name, x, y in {"xfce": [("menu", 16, 684), ("menu2", 1084, 684), ("menu3", 1084, 16)],
-                           "plasma": [("menu", 1000, 678)]}[panel]:
+        # Accepting an icon is not showing it: look at the panel itself.
+        area = {"xfce": "200x30+0+0", "plasma": "500x44+600+656"}[panel]
+        def colours(name):
+            return int(subprocess.run(["convert", pictures / f"{panel}-{name}.png", "-crop", area, "+repage", "-format",
+                                       "%k", "info:"], capture_output=True, text=True, check=True).stdout)
+        print("     colours in the panel:", colours("icon"))
+        if colours("icon") < 8:
+            raise SystemExit("FAIL the icon is not visible in the panel")
+        for number, (x, y) in enumerate({"xfce": [(16, 16)], "plasma": [(900, 678), (860, 678), (940, 678)]}[panel]):
             subprocess.run(["xdotool", "mousemove", str(x), str(y), "click", "3"], env=environment, check=True)
             time.sleep(2)
-            picture(name)
+            picture(f"menu{number}")
             subprocess.run(["xdotool", "key", "Escape"], env=environment, check=True)
     finally:
         for process in reversed(processes):
