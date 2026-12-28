@@ -93,6 +93,7 @@ class Run:
                                     (BUDS[1], "State"))[0])
 
     def picture(self, name):
+        self.evaluate("Main.messageTray._bannerBin.hide(); 1")       # "Screen Lock disabled"
         path = pathlib.Path(name).resolve()
         self.call(SHELL, "/org/gnome/Shell/Screenshot", "org.gnome.Shell.Screenshot", "Screenshot", "(bbs)",
                   (False, False, str(path)))

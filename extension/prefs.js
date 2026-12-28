@@ -104,9 +104,9 @@ export default class RedmiBudsPreferences extends ExtensionPreferences {
                 (proxy, error) => error ? reject(error) : resolve(proxy));
         });
 
-        window.add(this._touchPage(buds));
-        window.add(this._shortcutPage(settings, window));
         window.add(this._historyPage(settings));
+        window.add(this._shortcutPage(settings, window));
+        window.add(this._touchPage(buds));      // last: only some headphones have it
     }
 
     _touchPage(buds) {
