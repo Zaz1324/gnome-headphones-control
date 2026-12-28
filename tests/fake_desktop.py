@@ -30,6 +30,11 @@ NOTIFY_XML = """<node><interface name="org.freedesktop.Notifications">
     <arg type="a{sv}" direction="in"/><arg type="i" direction="in"/><arg type="u" direction="out"/></method>
   <method name="Shown"><arg type="as" direction="out"/></method>
 </interface></node>"""
+LOCALE_XML = """<node><interface name="org.freedesktop.locale1">
+  <property name="Locale" type="as" access="read"/><property name="VConsoleKeymap" type="s" access="read"/>
+  <property name="X11Layout" type="s" access="read"/><property name="X11Variant" type="s" access="read"/>
+  <property name="X11Model" type="s" access="read"/><property name="X11Options" type="s" access="read"/>
+</interface></node>"""
 
 DEVICES = [("AA:BB:CC:00:00:01", "Redmi Buds 6 Lite", "audio-headset", 80),
            ("AA:BB:CC:00:00:02", "WH-1000XM4", "audio-headphones", None),
@@ -57,6 +62,13 @@ class Desktop:
         if panel:
             self.export("/StatusNotifierWatcher", WATCHER_XML, self.watcher)
             self.own("org.kde.StatusNotifierWatcher")
+
+    def add_locale(self):
+        """GNOME Shell 47 crashes without the system's keyboard layout service."""
+        values = {"Locale": GLib.Variant("as", ["LANG=C.UTF-8"]), "X11Layout": GLib.Variant("s", "us")}
+        self.bus.register_object("/org/freedesktop/locale1", Gio.DBusNodeInfo.new_for_xml(LOCALE_XML).interfaces[0], None,
+                                 lambda _b, _s, _p, _i, name: values.get(name, GLib.Variant("s", "")), None)
+        self.own("org.freedesktop.locale1")
 
     def own(self, name):
         self.bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "RequestName",
@@ -107,6 +119,8 @@ class Desktop:
 if __name__ == "__main__":
     in_shell = "--no-notifications" in sys.argv         # GNOME Shell brings its own
     desktop = Desktop(panel=not in_shell, notifications=not in_shell)
+    if in_shell:
+        desktop.add_locale()
     if "--fail-once" in sys.argv:
         desktop.failures = 1
     print("ready", flush=True)

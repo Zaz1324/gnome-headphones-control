@@ -84,18 +84,19 @@ değer gösterilir.
 
 | Dosya | İş |
 |---|---|
-| `extension/extension.js` | Menü, üst çubuk simgesi, kısayollar |
+| `desktop/` | Tepsi simgesi ve `headphonectl` komutu |
+| `extension/extension.js` | GNOME eklentisi: menü, üst çubuk simgesi, kısayollar |
 | `extension/device.js` | BlueZ'i izler, yardımcıyı kulaklık bağlıyken çalıştırır |
 | `extension/prefs.js` | Ayarlar penceresi |
 | `extension/helper/budsd.py` | Bağlantı, geçmiş, komutlar |
 | `extension/helper/drivers/` | Her marka için bir sürücü |
 
-Eklenti cihazın diline uyar: Türkçe, İngilizce ve dokuz dil daha. Diğer dillerde İngilizce görünür. Çeviriler `extension/po/` içindedir.
+Program sistemin diline uyar: Türkçe, İngilizce ve dokuz dil daha. Diğer dillerde İngilizce görünür. Çeviriler `extension/po/` içindedir.
 
 Yeni marka eklemek: `drivers/base.py` içindeki `Driver` sınıfından türet, `drivers/__init__.py`
 listesine ekle. Test: `python3 -m unittest discover -s tests`.
 
-Geçmiş yalnızca bu bilgisayarda, `~/.local/state/redmi-buds/` içinde durur. Eklenti internete bağlanmaz.
+Geçmiş yalnızca bu bilgisayarda, `~/.local/state/redmi-buds/` içinde durur. Program internete bağlanmaz.
 
 ## Katkı
 
