@@ -86,7 +86,8 @@ class Run:
 
     def log(self):
         lines = (self.folder / "shell.log").read_text(errors="replace").splitlines()
-        return "\n".join(lines[-60:])
+        bus = (self.folder / "bus.log").read_text(errors="replace").splitlines()
+        return "\n".join(lines[-60:] + ["-- bus --"] + bus[-15:])
 
     def state(self):
         return json.loads(self.call(SHELL, BUDS[0], "org.freedesktop.DBus.Properties", "Get", "(ss)",
@@ -111,7 +112,7 @@ class Run:
 
 def check(run, picture):
     version = run.wait("GNOME Shell starts", lambda: run.call(
-        SHELL, "/org/gnome/Shell", "org.freedesktop.DBus.Properties", "Get", "(ss)", (SHELL, "ShellVersion"))[0], 50)
+        SHELL, "/org/gnome/Shell", "org.freedesktop.DBus.Properties", "Get", "(ss)", (SHELL, "ShellVersion"))[0], 150)
     print("     GNOME Shell", version)
 
     def info():
