@@ -6,9 +6,11 @@ AirPods, Samsung Galaxy Buds, Sony WH/WF, Soundcore, Nothing, Huawei FreeBuds, R
 [![test](https://github.com/Zaz1324/gnome-headphones-control/actions/workflows/test.yml/badge.svg)](https://github.com/Zaz1324/gnome-headphones-control/actions/workflows/test.yml)
 · [Türkçe](README.tr.md)
 
-<img src="docs/demo.gif" width="320" alt="GNOME quick settings: battery of the left earbud, right earbud and case, and switching between noise cancelling, transparency and off">
+| KDE Plasma, tray icon | GNOME, quick settings |
+|---|---|
+| <img src="docs/kde.png" width="400" alt="Tray menu in KDE Plasma: battery of both earbuds and the case, noise modes, disconnect"> | <img src="docs/demo.gif" width="300" alt="GNOME quick settings: battery of the left earbud, right earbud and case, and switching between noise cancelling, transparency and off"> |
 
-*The GNOME extension, recorded with pretend headphones*
+*Taken in the automatic tests, with pretend headphones*
 
 - **Battery** of the left earbud, right earbud and case, or one value for over-ear headphones, and a warning when it gets low
 - **Noise control**: noise cancelling (ANC), adaptive, off and transparency, whichever your headphones have

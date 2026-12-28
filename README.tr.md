@@ -4,9 +4,11 @@
 
 **Kulaklığının şarjını gör, gürültü engellemeyi değiştir. Her Linux masaüstünde, telefon uygulaması olmadan.**
 
-<img src="docs/demo.gif" width="320" alt="GNOME hızlı ayarları: sol, sağ ve kutu şarjı, gürültü modları arasında geçiş">
+| KDE Plasma, tepsi simgesi | GNOME, hızlı ayarlar |
+|---|---|
+| <img src="docs/kde.png" width="400" alt="KDE Plasma'da tepsi menüsü: iki kulaklığın ve kutunun şarjı, gürültü modları"> | <img src="docs/demo.gif" width="300" alt="GNOME hızlı ayarları: sol, sağ ve kutu şarjı, gürültü modları arasında geçiş"> |
 
-*GNOME eklentisi, sahte kulaklıkla çekildi*
+*Otomatik testlerde, sahte kulaklıkla çekildi*
 
 - Sol, sağ ve kutu şarjı ayrı ayrı; kulak üstü modellerde tek değer. Şarj azalınca uyarır.
 - Gürültü engelleme / uyarlamalı / normal / şeffaf: kulaklıkta hangisi varsa.
