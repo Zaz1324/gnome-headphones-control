@@ -25,7 +25,6 @@ BUDS = ("/org/gnome/Shell/Extensions/RedmiBuds", "org.gnome.Shell.Extensions.Red
 class Run:
     def __init__(self, folder):
         self.folder, self.processes = folder, []
-        address = self.start("bus", ["dbus-daemon", "--session", "--nofork", "--print-address"], os.environ, True)
         home = folder / "home"
         config = home / ".config/glib-2.0/settings"
         config.mkdir(parents=True)
@@ -38,9 +37,12 @@ class Run:
             **{k: v for k, v in os.environ.items() if k in ("PATH", "LANG", "USER", "LOGNAME")},
             "HOME": str(home), "XDG_RUNTIME_DIR": str(runtime), "XDG_CONFIG_HOME": str(home / ".config"),
             "XDG_DATA_HOME": str(home / ".local/share"), "XDG_STATE_HOME": str(home / ".local/state"),
-            "GSETTINGS_BACKEND": "keyfile", "DBUS_SESSION_BUS_ADDRESS": address, "DBUS_SYSTEM_BUS_ADDRESS": address,
+            "GSETTINGS_BACKEND": "keyfile", "WAYLAND_DISPLAY": "wayland-test", "GDK_BACKEND": "wayland",
             "XDG_CURRENT_DESKTOP": "GNOME", "XDG_SESSION_TYPE": "wayland", "LC_ALL": "C.UTF-8",
             "LIBGL_ALWAYS_SOFTWARE": "1", "NO_AT_BRIDGE": "1"}
+        # The settings window is started by the bus, so the bus must only know the virtual screen.
+        address = self.start("bus", ["dbus-daemon", "--session", "--nofork", "--print-address"], self.environment, True)
+        self.environment |= {"DBUS_SESSION_BUS_ADDRESS": address, "DBUS_SYSTEM_BUS_ADDRESS": address}
         self.bus = Gio.DBusConnection.new_for_address_sync(
             address, Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION,
             None, None)
@@ -48,7 +50,8 @@ class Run:
         subprocess.run([ROOT / "install.sh"], env=self.environment, check=True, stdout=subprocess.DEVNULL)
         shutil.copy(ROOT / "tests/fake_helper.py",
                     home / f".local/share/gnome-shell/extensions/{UUID}/helper/budsd.py")
-        self.start("shell", ["gnome-shell", "--headless", "--unsafe-mode", "--virtual-monitor", "1280x800"],
+        self.start("shell", ["gnome-shell", "--headless", "--unsafe-mode", "--wayland-display", "wayland-test",
+                             "--virtual-monitor", "1280x800"],
                    self.environment)
 
     def start(self, name, command, environment, wait=False):
@@ -89,6 +92,16 @@ class Run:
         return json.loads(self.call(SHELL, BUDS[0], "org.freedesktop.DBus.Properties", "Get", "(ss)",
                                     (BUDS[1], "State"))[0])
 
+    def picture(self, name):
+        path = pathlib.Path(name).resolve()
+        self.call(SHELL, "/org/gnome/Shell/Screenshot", "org.gnome.Shell.Screenshot", "Screenshot", "(bbs)",
+                  (False, False, str(path)))
+        # Newer image libraries need a sandbox that containers do not allow; the file is empty then.
+        if path.stat().st_size:
+            print("     picture:", name)
+        else:
+            path.unlink()
+
     def stop(self):
         for process in reversed(self.processes):
             process.kill()
@@ -128,13 +141,7 @@ def check(run, picture):
              and run.evaluate("global._headphones._modes.anc.checked"))
     time.sleep(1)
     if picture:
-        run.call(SHELL, "/org/gnome/Shell/Screenshot", "org.gnome.Shell.Screenshot", "Screenshot", "(bbs)",
-                 (False, False, str(pathlib.Path(picture).resolve())))
-        # Newer image libraries need a sandbox that containers do not allow; the file is empty then.
-        if pathlib.Path(picture).stat().st_size:
-            print("     picture:", picture)
-        else:
-            pathlib.Path(picture).unlink()
+        run.picture(picture)
     run.evaluate("Main.panel.closeQuickSettings(); 1")
     run.evaluate(f"Main.extensionManager.lookup('{UUID}').stateObj._cycleMode(); 1")
     run.wait("shortcut goes to the next mode and shows it", lambda: run.state()["mode"] == "off" and run.evaluate(
@@ -149,6 +156,16 @@ def check(run, picture):
     if "not needed" not in out.stdout:
         raise SystemExit(f"FAIL the tray icon should stay away: {out.stdout}{out.stderr}")
     print("ok   the tray icon stays away while the extension runs")
+    run.evaluate(f"Main.extensionManager.lookup('{UUID}').stateObj.openPreferences(); 1")
+    run.wait("settings window opens", lambda: run.evaluate(
+        "global.get_window_actors().some(a => a.meta_window.title === 'Headphones Control')"))
+    time.sleep(1)
+    broken = [line for line in (run.folder / "bus.log").read_text(errors="replace").splitlines()
+              if "JS ERROR" in line or "TypeError" in line or "ReferenceError" in line]
+    if broken or not run.evaluate("global.get_window_actors().some(a => a.meta_window.title === 'Headphones Control')"):
+        raise SystemExit("FAIL settings window:\n" + (run.folder / "bus.log").read_text(errors="replace")[-3000:])
+    if picture:
+        run.picture(str(picture).replace(".png", "-settings.png"))
     for enabled in (False, True, False):
         run.evaluate(f"Main.extensionManager.{'enable' if enabled else 'disable'}Extension('{UUID}'); 1")
         wanted = 1 if enabled else 2
