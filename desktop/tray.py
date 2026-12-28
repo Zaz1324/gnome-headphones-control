@@ -312,6 +312,9 @@ def run():
     tray = Tray(loop)
     for number in (signal.SIGINT, signal.SIGTERM):
         GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, number, loop.quit)
+    # The extension announces its state as soon as somebody turns it on: leave the headphones to it.
+    bus.signal_subscribe(SHELL[0], "org.freedesktop.DBus.Properties", "PropertiesChanged", SHELL[1], SHELL[2],
+                         Gio.DBusSignalFlags.NONE, lambda *_: loop.quit())
     loop.run()
     tray.device.close()
     return 0

@@ -322,7 +322,8 @@ def main(args, ask=yes, folder=FOLDER):
                       "Several headphones are connected. Leave only the ones you want to record.")
     address, name, services = devices[0]
     if helper_is_running(address):
-        raise Problem("The extension is using the headphones. Turn it off while you record:\n"
+        raise Problem("The tray icon or the GNOME extension is using the headphones. Turn it off while you record:\n"
+                      "  tray icon: click Quit in its menu\n"
                       "  gnome-extensions disable headphones-control@zaz1324.github.io")
 
     print(f"Asking the {model} ...")

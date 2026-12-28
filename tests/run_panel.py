@@ -50,20 +50,21 @@ def main(panel, pictures):
         return process.stdout.readline().strip() if wait else None
 
     try:
-        address = start("bus", ["dbus-daemon", "--session", "--nofork", "--print-address"], os.environ, True)
         home, runtime = folder / "home", folder / "run"
         runtime.mkdir(mode=0o700)
         xfce = home / ".config/xfce4/xfconf/xfce-perchannel-xml"
         xfce.mkdir(parents=True)
         (xfce / "xfce4-panel.xml").write_text(XFCE_PANEL)
         environment = {**{k: v for k, v in os.environ.items() if k in ("PATH", "USER")}, "HOME": str(home),
-                       "XDG_RUNTIME_DIR": str(runtime), "DISPLAY": ":97", "DBUS_SESSION_BUS_ADDRESS": address,
-                       "DBUS_SYSTEM_BUS_ADDRESS": address, "LC_ALL": "C.UTF-8", "LIBGL_ALWAYS_SOFTWARE": "1",
+                       "XDG_RUNTIME_DIR": str(runtime), "DISPLAY": ":97", "LC_ALL": "C.UTF-8", "LIBGL_ALWAYS_SOFTWARE": "1",
                        "QT_QUICK_BACKEND": "software", "XDG_SESSION_TYPE": "x11", "XDG_STATE_HOME": str(folder / "state"),
                        "XDG_CURRENT_DESKTOP": {"xfce": "XFCE", "plasma": "KDE"}[panel], "KDE_FULL_SESSION": "true",
                        "KDE_SESSION_VERSION": "6"}
         start("xvfb", ["Xvfb", ":97", "-screen", "0", "1100x700x24"], environment)
         time.sleep(1)
+        # The bus starts services by itself, so it needs to know the screen as well.
+        address = start("bus", ["dbus-daemon", "--session", "--nofork", "--print-address"], environment, True)
+        environment |= {"DBUS_SESSION_BUS_ADDRESS": address, "DBUS_SYSTEM_BUS_ADDRESS": address}
         start("bluez", [sys.executable, ROOT / "tests/fake_desktop.py", "--no-notifications"], environment, True)
         app = folder / "app"
         shutil.copytree(ROOT / "desktop", app)
@@ -93,7 +94,7 @@ def main(panel, pictures):
                     if check():
                         print("ok  ", what, flush=True)
                         return
-                except GLib.Error as caught:
+                except (GLib.Error, TypeError) as caught:       # TypeError: no state yet
                     error = caught
                 time.sleep(0.3)
             raise SystemExit(f"FAIL {what}: {error}")

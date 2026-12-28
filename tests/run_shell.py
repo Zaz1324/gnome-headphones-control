@@ -130,7 +130,11 @@ def check(run, picture):
     if picture:
         run.call(SHELL, "/org/gnome/Shell/Screenshot", "org.gnome.Shell.Screenshot", "Screenshot", "(bbs)",
                  (False, False, str(pathlib.Path(picture).resolve())))
-        print("     picture:", picture)
+        # Newer image libraries need a sandbox that containers do not allow; the file is empty then.
+        if pathlib.Path(picture).stat().st_size:
+            print("     picture:", picture)
+        else:
+            pathlib.Path(picture).unlink()
     run.evaluate("Main.panel.closeQuickSettings(); 1")
     run.evaluate(f"Main.extensionManager.lookup('{UUID}').stateObj._cycleMode(); 1")
     run.wait("shortcut goes to the next mode and shows it", lambda: run.state()["mode"] == "off" and run.evaluate(

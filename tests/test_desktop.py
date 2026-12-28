@@ -163,6 +163,15 @@ class Desktop(unittest.TestCase):
         self.call(OURS, "/io/github/zaz1324/HeadphonesControl", OURS, "Send", "(s)", ('{"crash": 1}',))
         self.wait(lambda: self.menu()["Noise control off"][1]["toggle-state"] == 1, "helper did not return")
 
+    def test_tray_leaves_when_the_gnome_extension_starts(self):
+        process = self.tray()
+        self.call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "RequestName",
+                  "(su)", ("org.gnome.Shell", 4))
+        self.bus.emit_signal(None, "/org/gnome/Shell/Extensions/RedmiBuds", "org.freedesktop.DBus.Properties",
+                             "PropertiesChanged", GLib.Variant("(sa{sv}as)", (
+                                 "org.gnome.Shell.Extensions.RedmiBuds", {"State": GLib.Variant("s", "null")}, [])))
+        self.assertEqual(process.wait(5), 0)
+
     def test_every_menu_method_answers(self):
         self.tray()
         menu = ("com.canonical.dbusmenu",)
