@@ -8,7 +8,7 @@ English is preferred, Turkish is fine too. *Türkçe de yazabilirsin.*
 | Headphones from the [supported list](README.md#supported-headphones) | [Record your model](#record-your-headphones) | no |
 | Headphones that are not in the list | [Report them](https://github.com/Zaz1324/gnome-headphones-control/issues/new/choose), or [add the brand](#adding-a-brand) | no / yes |
 | Another first language | [Check a translation](#adding-a-language) | no |
-| Another distribution, or GNOME 49 | Try it and report what happens | no |
+| Cinnamon, MATE, LXQt, Budgie, Waybar or another desktop | Try the tray icon and [report](https://github.com/Zaz1324/gnome-headphones-control/issues/new/choose) what happens, good or bad | no |
 
 What is needed most is in [WANTED.md](WANTED.md).
 
@@ -26,8 +26,8 @@ It takes about five minutes. You need Linux with Python 3 and BlueZ (`bluetoothc
    cd gnome-headphones-control
    git switch -c my-headphones
    ```
-2. Connect your headphones. If you use the extension, turn it off for a moment, because only one program can
-   talk to the headphones:
+2. Connect your headphones. Only one program can talk to them, so click **Quit** in the tray icon if you use it.
+   With the GNOME extension, turn that off for a moment:
    ```bash
    gnome-extensions disable headphones-control@zaz1324.github.io
    ```
@@ -48,7 +48,7 @@ It takes about five minutes. You need Linux with Python 3 and BlueZ (`bluetoothc
 
    **Something was wrong, or nothing answered:** the command prints a short report instead. Paste it into a
    [headphone report](https://github.com/Zaz1324/gnome-headphones-control/issues/new/choose). This is just as useful.
-5. Turn the extension on again:
+5. Start the tray icon again from your applications menu, or turn the extension on:
    ```bash
    gnome-extensions enable headphones-control@zaz1324.github.io
    ```
@@ -76,7 +76,17 @@ bluetoothctl devices Connected
 python3 extension/helper/budsd.py AA:BB:CC:DD:EE:FF "Headphone name" --status
 ```
 
-For interface changes run `./install.sh`, then log out and back in.
+`desktop/headphonectl` runs straight from the repository, also as `desktop/headphonectl tray`.
+For changes to the GNOME extension run `./install.sh`, then log out and back in.
+
+You need no headphones to work on the interface. These use a pretend Bluetooth service and leave your session alone:
+
+```bash
+python3 -m unittest discover -s tests       # drivers, tray icon, headphonectl
+python3 tests/run_shell.py picture.png      # the extension in a real GNOME Shell, with a picture of the menu
+```
+
+GitHub runs the extension in GNOME 46 to 51 and shows the tray icon in KDE Plasma and XFCE for every pull request.
 
 ## Adding a brand
 

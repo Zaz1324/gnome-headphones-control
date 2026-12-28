@@ -60,6 +60,13 @@ Google Fast Pair.
 Arabic, Chinese (Simplified), French, German, Italian, Japanese, Portuguese, Russian and Spanish have not been checked
 by a native speaker. The files are in `extension/po/`, about ten minutes each.
 
-## Systems
+## Desktops
 
-Only Ubuntu 26.04 with GNOME 50 was tried. Reports from GNOME 49, Fedora, Arch and Debian are welcome.
+The tray icon is tried automatically in KDE Plasma and XFCE. Reports from Cinnamon, MATE, LXQt, Budgie, Waybar, Sway,
+Hyprland and COSMIC are welcome, with a picture if you can.
+
+## Packages
+
+The `.deb` is built here. Packages for the AUR, Fedora COPR, the openSUSE Build Service and Nix are missing.
+`tools/stage.py ROOT /usr --system` puts every file in its place, so a package recipe is mostly a list of dependencies:
+Python 3.10, PyGObject and BlueZ.

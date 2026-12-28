@@ -104,3 +104,30 @@ jobs:
           headphonectl --help
           apt-get remove -y -q headphones-control
           test ! -e /usr/bin/headphonectl
+
+  # The tray icon in real panels.
+  panel:
+    name: panel ${{ matrix.panel }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {panel: xfce, packages: "xfce4-panel adwaita-icon-theme"}
+          - {panel: plasma, packages: "plasma-desktop plasma-workspace kwin-x11 kded6 breeze-icon-theme"}
+    container: debian:13
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the panel
+        run: |
+          apt-get update -q
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends ${{ matrix.packages }} \
+            python3-gi dbus xvfb xdotool imagemagick fonts-dejavu-core x11-utils
+      - name: Show the icon
+        run: python3 -W ignore tests/run_panel.py ${{ matrix.panel }} pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: panel-${{ matrix.panel }}
+          path: pictures/

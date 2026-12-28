@@ -19,7 +19,7 @@ body:
       label: Report
       description: |
         Output of `python3 tools/record.py "Brand Model"`, from "copy from here" to "to here".
-        If you cannot run it, write your distribution and GNOME version instead.
+        If you cannot run it, write your distribution and desktop instead.
       render: text
     validations:
       required: true

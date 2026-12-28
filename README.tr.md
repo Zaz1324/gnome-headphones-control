@@ -1,18 +1,27 @@
-# Headphones Control – GNOME kulaklık eklentisi
+# Headphones Control: Linux için kulaklık kontrolü
 
 [English](README.md)
 
-Bluetooth kulaklığının şarjı ve gürültü modu, Ubuntu'nun sağ üst menüsünde.
-Ubuntu 26.04 / GNOME 50 üzerinde denendi.
+**Kulaklığının şarjını gör, gürültü engellemeyi değiştir. Her Linux masaüstünde, telefon uygulaması olmadan.**
 
-- Sol, sağ ve kutu şarjı ayrı ayrı; kulak üstü modellerde tek değer. Son görülenler saatiyle saklanır.
+PICTURES
+
+- Sol, sağ ve kutu şarjı ayrı ayrı; kulak üstü modellerde tek değer. Şarj azalınca uyarır.
 - Gürültü engelleme / uyarlamalı / normal / şeffaf: kulaklıkta hangisi varsa.
-- `Super+Shift+N` ile mod değiştirme; bütün kısayollar ayarlardan değişir.
 - Bağlan / kes düğmesi. İlk deneme takılırsa kendisi yeniden dener.
-- Birden fazla kulaklık: en son bağlanan öne geçer, diğerine menüden geçilir.
-- Redmi Buds'ta dokunma ataması.
+- KDE Plasma, Cinnamon, XFCE, MATE, LXQt ve diğerleri için tepsi simgesi, GNOME için hızlı ayarlar eklentisi,
+  hepsi için `headphonectl` komutu.
 
 ## Kurulum
+
+**Ubuntu, Debian, Mint, Pardus ve Debian tabanlı diğerleri** (Ubuntu 22.04, Debian 12 ve sonrası):
+
+```bash
+wget https://github.com/Zaz1324/gnome-headphones-control/releases/latest/download/headphones-control.deb
+sudo apt install ./headphones-control.deb
+```
+
+**Fedora, Arch, openSUSE ve diğerleri**, root gerekmez:
 
 ```bash
 git clone https://github.com/Zaz1324/gnome-headphones-control.git
@@ -20,8 +29,13 @@ cd gnome-headphones-control
 ./install.sh
 ```
 
-Sonra oturumu kapatıp aç. GNOME 49 veya 50 ve Python 3 gerekir, root gerekmez.
-Kaldırma: `./install.sh remove`.
+Oturumu kapatıp aç, tepsi simgesi kendiliğinden gelir. GNOME'da (46-51) `.deb` kurduysan eklentiyi şöyle aç:
+`gnome-extensions enable headphones-control@zaz1324.github.io`
+
+Kaldırma: `sudo apt remove headphones-control` ya da `./install.sh remove`.
+
+Kısayol için masaüstünün klavye ayarlarında bir tuşa `headphonectl next` komutunu ata.
+GNOME eklentisinde `Super+Shift+N` hazır gelir.
 
 ## Desteklenen kulaklıklar
 
@@ -56,7 +70,7 @@ Testler modelinin bozulmamasını sağlar. [Aranan modeller](WANTED.md)
 | Moondrop | Space Travel 2, 2 Ultra | tek değer | ✓ |
 
 **Listede olmayanlar** (JBL, Pixel Buds, OnePlus, Beats, Jabra, Sennheiser…): bağlan/kes ve
-Ubuntu'nun gördüğü tek şarj değeri çalışır. Kulaklık Google Fast Pair destekliyorsa sol, sağ ve
+sistemin gördüğü tek şarj değeri çalışır. Kulaklık Google Fast Pair destekliyorsa sol, sağ ve
 kutu ayrı görünür. Gürültü modu değişmez, çünkü protokolleri açık değil ya da burada yok.
 
 Kutu, şarjını çoğu modelde yalnızca kulaklık içindeyken bildirir; diğer zamanlarda son görülen
