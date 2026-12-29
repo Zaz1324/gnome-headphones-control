@@ -188,3 +188,24 @@ msgstr "このヘッドホンにはこのモードがありません"
 
 msgid "Headphones not connected"
 msgstr "ヘッドホンが接続されていません"
+
+msgid "Connect"
+msgstr "接続"
+
+msgid "Disconnect"
+msgstr "切断"
+
+msgid "Quit"
+msgstr "終了"
+
+msgid "Low battery"
+msgstr "バッテリー残量低下"
+
+msgid "Not connected"
+msgstr "未接続"
+
+msgid "last seen"
+msgstr "最後の値"
+
+msgid "No paired headphones"
+msgstr "ペアリング済みのヘッドホンはありません"

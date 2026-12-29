@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Headphones Control
+Comment=Battery levels and noise control for Bluetooth headphones
+Comment[tr]=Bluetooth kulaklıklar için pil seviyesi ve gürültü kontrolü
+Exec=headphonectl tray
+Icon=audio-headphones
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=bluetooth;headphones;earbuds;battery;anc;noise;airpods;
+StartupNotify=false

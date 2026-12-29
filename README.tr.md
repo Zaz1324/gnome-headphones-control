@@ -1,18 +1,31 @@
-# Headphones Control – GNOME kulaklık eklentisi
+# Headphones Control: Linux için kulaklık kontrolü
 
 [English](README.md)
 
-Bluetooth kulaklığının şarjı ve gürültü modu, Ubuntu'nun sağ üst menüsünde.
-Ubuntu 26.04 / GNOME 50 üzerinde denendi.
+**Kulaklığının şarjını gör, gürültü engellemeyi değiştir. Her Linux masaüstünde, telefon uygulaması olmadan.**
 
-- Sol, sağ ve kutu şarjı ayrı ayrı; kulak üstü modellerde tek değer. Son görülenler saatiyle saklanır.
+| KDE Plasma, tepsi simgesi | GNOME, hızlı ayarlar |
+|---|---|
+| <img src="docs/kde.png" width="400" alt="KDE Plasma'da tepsi menüsü: iki kulaklığın ve kutunun şarjı, gürültü modları"> | <img src="docs/demo.gif" width="300" alt="GNOME hızlı ayarları: sol, sağ ve kutu şarjı, gürültü modları arasında geçiş"> |
+
+*Otomatik testlerde, sahte kulaklıkla çekildi*
+
+- Sol, sağ ve kutu şarjı ayrı ayrı; kulak üstü modellerde tek değer. Şarj azalınca uyarır.
 - Gürültü engelleme / uyarlamalı / normal / şeffaf: kulaklıkta hangisi varsa.
-- `Super+Shift+N` ile mod değiştirme; bütün kısayollar ayarlardan değişir.
 - Bağlan / kes düğmesi. İlk deneme takılırsa kendisi yeniden dener.
-- Birden fazla kulaklık: en son bağlanan öne geçer, diğerine menüden geçilir.
-- Redmi Buds'ta dokunma ataması.
+- KDE Plasma, Cinnamon, XFCE, MATE, LXQt ve diğerleri için tepsi simgesi, GNOME için hızlı ayarlar eklentisi,
+  hepsi için `headphonectl` komutu.
 
 ## Kurulum
+
+**Ubuntu, Debian, Mint, Pardus ve Debian tabanlı diğerleri** (Ubuntu 22.04, Debian 12 ve sonrası):
+
+```bash
+wget https://github.com/Zaz1324/gnome-headphones-control/releases/latest/download/headphones-control.deb
+sudo apt install ./headphones-control.deb
+```
+
+**Fedora, Arch, openSUSE ve diğerleri**, root gerekmez:
 
 ```bash
 git clone https://github.com/Zaz1324/gnome-headphones-control.git
@@ -20,14 +33,22 @@ cd gnome-headphones-control
 ./install.sh
 ```
 
-Sonra oturumu kapatıp aç. GNOME 49 veya 50 ve Python 3 gerekir, root gerekmez.
-Kaldırma: `./install.sh remove`.
+Oturumu kapatıp aç, tepsi simgesi kendiliğinden gelir. GNOME'da (46-51) `.deb` kurduysan eklentiyi şöyle aç:
+`gnome-extensions enable headphones-control@zaz1324.github.io`
+
+Kaldırma: `sudo apt remove headphones-control` ya da `./install.sh remove`.
+
+Kısayol için masaüstünün klavye ayarlarında bir tuşa `headphonectl next` komutunu ata.
+GNOME eklentisinde `Super+Shift+N` hazır gelir.
 
 ## Desteklenen kulaklıklar
 
 Gerçek cihazda yalnızca **Redmi Buds 6 Lite** denendi. Diğer sürücüler aşağıdaki açık kaynaklı
 projelerden uyarlandı ve kayıtlı ya da elle hazırlanmış verilerle sınandı; çalışmaları beklenir
 ama garanti değildir. Sorun görürsen bir issue aç.
+
+**Başka bir modelin mi var?** [Beş dakikada kaydet](CONTRIBUTING.md#record-your-headphones), kod yazman gerekmez.
+Testler modelinin bozulmamasını sağlar. [Aranan modeller](WANTED.md)
 
 | Marka | Modeller | Şarj | Gürültü modu |
 |---|---|---|---|
@@ -53,7 +74,7 @@ ama garanti değildir. Sorun görürsen bir issue aç.
 | Moondrop | Space Travel 2, 2 Ultra | tek değer | ✓ |
 
 **Listede olmayanlar** (JBL, Pixel Buds, OnePlus, Beats, Jabra, Sennheiser…): bağlan/kes ve
-Ubuntu'nun gördüğü tek şarj değeri çalışır. Kulaklık Google Fast Pair destekliyorsa sol, sağ ve
+sistemin gördüğü tek şarj değeri çalışır. Kulaklık Google Fast Pair destekliyorsa sol, sağ ve
 kutu ayrı görünür. Gürültü modu değişmez, çünkü protokolleri açık değil ya da burada yok.
 
 Kutu, şarjını çoğu modelde yalnızca kulaklık içindeyken bildirir; diğer zamanlarda son görülen
@@ -63,23 +84,24 @@ değer gösterilir.
 
 | Dosya | İş |
 |---|---|
-| `extension/extension.js` | Menü, üst çubuk simgesi, kısayollar |
+| `desktop/` | Tepsi simgesi ve `headphonectl` komutu |
+| `extension/extension.js` | GNOME eklentisi: menü, üst çubuk simgesi, kısayollar |
 | `extension/device.js` | BlueZ'i izler, yardımcıyı kulaklık bağlıyken çalıştırır |
 | `extension/prefs.js` | Ayarlar penceresi |
 | `extension/helper/budsd.py` | Bağlantı, geçmiş, komutlar |
 | `extension/helper/drivers/` | Her marka için bir sürücü |
 
-Eklenti cihazın diline uyar: Türkçe, İngilizce ve dokuz dil daha. Diğer dillerde İngilizce görünür. Çeviriler `extension/po/` içindedir.
+Program sistemin diline uyar: Türkçe, İngilizce ve dokuz dil daha. Diğer dillerde İngilizce görünür. Çeviriler `extension/po/` içindedir.
 
 Yeni marka eklemek: `drivers/base.py` içindeki `Driver` sınıfından türet, `drivers/__init__.py`
 listesine ekle. Test: `python3 -m unittest discover -s tests`.
 
-Geçmiş yalnızca bu bilgisayarda, `~/.local/state/redmi-buds/` içinde durur. Eklenti internete bağlanmaz.
+Geçmiş yalnızca bu bilgisayarda, `~/.local/state/redmi-buds/` içinde durur. Program internete bağlanmaz.
 
 ## Katkı
 
-Herkes katkı gönderebilir, kod yazmadan kulaklığının sonucunu bildirmek de yeter:
-[CONTRIBUTING.md](CONTRIBUTING.md). Öneriler proje sahibinin onayıyla `main` dalına girer.
+Herkes katkı gönderebilir. En kolayı, kod yazmadan [kulaklığını kaydetmek](CONTRIBUTING.md#record-your-headphones).
+Diğer yollar: [CONTRIBUTING.md](CONTRIBUTING.md), en çok aranan işler: [WANTED.md](WANTED.md). Öneriler proje sahibinin onayıyla `main` dalına girer.
 
 ## Lisans
 

@@ -12,8 +12,8 @@ body:
   - type: input
     id: system
     attributes:
-      label: Distribution and GNOME version
-      placeholder: Ubuntu 26.04, GNOME 50
+      label: Distribution, desktop and its version
+      placeholder: Ubuntu 26.04, GNOME 50 or Fedora 44, KDE Plasma 6
     validations:
       required: true
   - type: textarea
@@ -27,6 +27,7 @@ body:
     attributes:
       label: Log
       description: |
-        Output of `journalctl --user -b | grep -E "budsd|Headphones Control"`.
+        Output of `journalctl --user -b | grep -E "budsd|headphonectl|Headphones Control"`.
+        For the tray icon, `headphonectl tray` in a terminal shows more.
         Remove the Bluetooth address of your headphones (AA:BB:CC:DD:EE:FF) before sending.
       render: text

@@ -1,26 +1,34 @@
-# Headphones Control for GNOME
+# Headphones Control for Linux
 
-**Battery levels and noise cancelling for Bluetooth headphones and earbuds, in the quick settings menu of
-Ubuntu and other GNOME desktops.** One extension for AirPods, Samsung Galaxy Buds, Sony WH/WF, Soundcore,
-Nothing, Huawei FreeBuds, Redmi Buds and more, without the phone app.
+**See the battery of your earbuds and switch noise cancelling, on any Linux desktop.**
+AirPods, Samsung Galaxy Buds, Sony WH/WF, Soundcore, Nothing, Huawei FreeBuds, Redmi Buds and more, without the phone app.
 
-[Türkçe](README.tr.md)
+[![test](https://github.com/Zaz1324/gnome-headphones-control/actions/workflows/test.yml/badge.svg)](https://github.com/Zaz1324/gnome-headphones-control/actions/workflows/test.yml)
+· [Türkçe](README.tr.md)
 
-<img src="docs/menu.png" width="372" alt="Quick settings menu showing left, right and case battery, and buttons for ANC, off and ambient sound">
+| KDE Plasma, tray icon | GNOME, quick settings |
+|---|---|
+| <img src="docs/kde.png" width="400" alt="Tray menu in KDE Plasma: battery of both earbuds and the case, noise modes, disconnect"> | <img src="docs/demo.gif" width="300" alt="GNOME quick settings: battery of the left earbud, right earbud and case, and switching between noise cancelling, transparency and off"> |
 
-- **Battery** of the left earbud, right earbud and case, or one value for over-ear headphones.
-  The last levels are kept with their time, so you can look them up later.
-- **Noise control**: noise cancelling (ANC), adaptive, off and transparency, whichever your headphones have.
-- **Keyboard shortcuts**: `Super+Shift+N` switches the noise mode. All shortcuts can be changed.
-- **Connect and disconnect** with one click, with automatic retries when the first attempt stalls.
-- **Several headphones**: the one connected last comes first, the others are one click away.
-- **Touch controls** can be reassigned on Redmi Buds.
+*Taken in the automatic tests, with pretend headphones*
 
-It is light: a small Python helper runs only while headphones are connected. No account, no internet access.
+- **Battery** of the left earbud, right earbud and case, or one value for over-ear headphones, and a warning when it gets low
+- **Noise control**: noise cancelling (ANC), adaptive, off and transparency, whichever your headphones have
+- **Connect and disconnect** with one click, with automatic retries when the first attempt stalls
+- **Every desktop**: a tray icon for KDE Plasma, Cinnamon, XFCE, MATE, LXQt and others, a quick settings
+  extension for GNOME, and the `headphonectl` command for everything else
+- **Light and private**: Python and D-Bus, no GTK or Qt window in the background. No account, no internet access
 
 ## Install
 
-Needs GNOME 49 or 50 and Python 3. Tried on Ubuntu 26.04 with GNOME 50. No root needed.
+**Ubuntu, Debian, Linux Mint, Pop!_OS and other Debian based systems** ([Ubuntu 22.04, Debian 12 or newer](#does-it-work-on-my-system)):
+
+```bash
+wget https://github.com/Zaz1324/gnome-headphones-control/releases/latest/download/headphones-control.deb
+sudo apt install ./headphones-control.deb
+```
+
+**Fedora, Arch, openSUSE and all others**, without root:
 
 ```bash
 git clone https://github.com/Zaz1324/gnome-headphones-control.git
@@ -28,13 +36,60 @@ cd gnome-headphones-control
 ./install.sh
 ```
 
-Then log out and back in. To uninstall, run `./install.sh remove`.
+Log out and back in. The tray icon starts by itself.
+
+**On GNOME** (46 to 51) you can use the quick settings extension instead of the tray icon. `install.sh` turns it on for you.
+After installing the `.deb`, turn it on with:
+
+```bash
+gnome-extensions enable headphones-control@zaz1324.github.io
+```
+
+To uninstall: `sudo apt remove headphones-control`, or `./install.sh remove`.
+
+## In the terminal
+
+```console
+$ headphonectl
+Redmi Buds 6 Lite
+  Left      85%
+  Right     72%
+  Case      40%  charging
+  Mode     off  (anc, off, transparency)
+$ headphonectl mode anc
+anc
+```
+
+| Command | What it does |
+|---|---|
+| `headphonectl` | Battery levels and noise mode, `status --json` for scripts |
+| `headphonectl next` | Next noise mode. Bind it to a key in your desktop's keyboard settings |
+| `headphonectl mode anc` | One mode: `anc`, `adaptive`, `off`, `transparency` |
+| `headphonectl connect`, `disconnect` | The headphones used last |
+| `headphonectl waybar` | Live output for Waybar |
+
+<details><summary>Waybar module</summary>
+
+```jsonc
+"custom/headphones": {
+    "exec": "headphonectl waybar",
+    "return-type": "json",
+    "format": "🎧 {}",
+    "hide-empty-text": true,
+    "on-click": "headphonectl next",
+    "restart-interval": 5
+}
+```
+</details>
 
 ## Supported headphones
 
 > **Only the Redmi Buds 6 Lite has been tested on real hardware.** The other drivers are ported from the
 > open-source projects listed in [CREDITS.md](CREDITS.md) and tested with recorded or hand-made data.
-> They are expected to work, not guaranteed. [Tell us how yours does](https://github.com/Zaz1324/gnome-headphones-control/issues/new/choose).
+> They are expected to work, not guaranteed.
+>
+> **Do you own another model? [Record it in about five minutes](CONTRIBUTING.md#record-your-headphones), no coding needed.**
+> The tests then make sure it keeps working. [Models we are looking for](WANTED.md)
 
 | Brand | Models | Battery | Noise control |
 |---|---|---|---|
@@ -61,48 +116,58 @@ Then log out and back in. To uninstall, run `./install.sh remove`.
 
 ## Questions
 
-### How do I see my AirPods battery on Ubuntu or Linux?
-Pair them in the Bluetooth settings, install this extension and open quick settings. Left, right and case are
-shown separately. The case reports its level only while an earbud is inside, otherwise you see the last known value.
+### Does it work on my system?
+These are tried automatically on every change, with pretend headphones:
+
+| | Tried |
+|---|---|
+| GNOME extension | GNOME 46, 47, 48, 49, 50, 51 |
+| Tray icon in a real panel | KDE Plasma 6, XFCE |
+| Tray icon and `headphonectl` | Debian 12 and 13, Ubuntu 22.04 and 24.04, Fedora, Arch, openSUSE Tumbleweed |
+
+Cinnamon, MATE, LXQt, Budgie and Waybar use the same tray standard (StatusNotifierItem) but were not tried yet.
+[Tell us how it went](https://github.com/Zaz1324/gnome-headphones-control/issues/new/choose).
+GNOME itself shows no tray icons without an extension such as AppIndicator, which Ubuntu has built in.
+
+### How do I see my AirPods battery on Linux?
+Pair them in the Bluetooth settings, install this and click the tray icon. Left, right and case are shown separately.
+The case reports its level only while an earbud is inside, otherwise you see the last known value.
 
 ### Can I switch noise cancelling on Linux without the phone app?
-Yes, for the models marked under *Noise control*: from the menu or with a keyboard shortcut.
+Yes, for the models marked under *Noise control*: from the menu, with a middle click on the tray icon, or with `headphonectl next` on a key.
 
 ### My headphones are not in the list. Does it still work?
 JBL, Pixel Buds, OnePlus, Beats, Jabra, Sennheiser and others get connect/disconnect and the single battery value
 that the system knows. If they support Google Fast Pair, left, right and case can appear separately.
-Noise modes cannot be changed on them.
+Noise modes cannot be changed on them. [Help us add them](WANTED.md).
 
-### Does it work on Fedora, Arch or Debian?
-It uses only GNOME Shell, BlueZ and Python, so it should wherever GNOME is version 49 or 50. Only Ubuntu was tried.
-It does not work on KDE or other desktops.
-
-### I want every feature of my brand's app
-This extension covers battery and noise control. For more, see [LibrePods](https://github.com/librepods-org/librepods)
-(AirPods), [GalaxyBudsClient](https://github.com/timschneeb/GalaxyBudsClient) (Samsung) and
-[OpenFreebuds](https://github.com/melianmiko/OpenFreebuds) (Huawei).
+### How is it different from BudsLink or LibrePods?
+[BudsLink](https://github.com/maniacx/BudsLink) and [LibrePods](https://github.com/librepods-org/librepods) are bigger apps
+that offer more settings for the brands they cover, such as equalizers and ear detection. If you want those, use them.
+This one stays small: battery and noise control for many brands, in the panel you already have and in the terminal.
+For Samsung see also [GalaxyBudsClient](https://github.com/timschneeb/GalaxyBudsClient), for Huawei
+[OpenFreebuds](https://github.com/melianmiko/OpenFreebuds). Only one of these programs can talk to the headphones at a time.
 
 ### Which languages does it speak?
 It follows the system language: English, Arabic, Chinese (Simplified), French, German, Italian, Japanese, Portuguese,
-Russian, Spanish and Turkish, and English everywhere else. Apart from Turkish, the translations have not been checked
+Russian, Spanish and Turkish. Apart from Turkish, the translations have not been checked
 by native speakers yet; corrections in `extension/po/` are welcome.
 
 ## How it works
 
-| File | Job |
+| Folder | Job |
 |---|---|
-| `extension/extension.js` | Menu, top bar icon, shortcuts |
-| `extension/device.js` | Watches BlueZ, runs the helper while headphones are connected |
-| `extension/prefs.js` | Settings window |
-| `extension/helper/budsd.py` | Connection, history, commands |
-| `extension/helper/drivers/` | One driver per brand |
-| `extension/po/` | Translations |
+| `extension/helper/` | Talks to the headphones. One small driver per brand in `drivers/` |
+| `desktop/` | Tray icon and `headphonectl` |
+| `extension/` | GNOME extension, translations |
+| `tests/` | Drivers against recorded data, everything else against a pretend Bluetooth service |
 
-The history stays on your computer, in `~/.local/state/redmi-buds/`.
+The battery history stays on your computer, in `~/.local/state/redmi-buds/`.
 
 ## Contributing
 
-Code, translations and "works / does not work on my model" reports are all welcome: [CONTRIBUTING.md](CONTRIBUTING.md).
+The easiest way to help is to [record your headphones](CONTRIBUTING.md#record-your-headphones): about five minutes, no coding.
+Code, translations and reports are welcome too: [CONTRIBUTING.md](CONTRIBUTING.md). What is missing most is in [WANTED.md](WANTED.md).
 
 ## License
 

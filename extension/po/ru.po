@@ -188,3 +188,24 @@ msgstr "У этих наушников нет такого режима"
 
 msgid "Headphones not connected"
 msgstr "Наушники не подключены"
+
+msgid "Connect"
+msgstr "Подключить"
+
+msgid "Disconnect"
+msgstr "Отключить"
+
+msgid "Quit"
+msgstr "Выйти"
+
+msgid "Low battery"
+msgstr "Низкий заряд"
+
+msgid "Not connected"
+msgstr "Не подключено"
+
+msgid "last seen"
+msgstr "последнее значение"
+
+msgid "No paired headphones"
+msgstr "Нет сопряжённых наушников"
