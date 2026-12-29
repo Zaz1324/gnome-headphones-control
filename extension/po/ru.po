@@ -76,7 +76,7 @@ msgid "Connect / disconnect"
 msgstr "Подключить / отключить"
 
 msgid "Press the new keys. Backspace clears the shortcut, Esc cancels."
-msgstr "Нажмите новые клавиши. Backspace удаляет сочетание, Esc отменяет."
+msgstr "Нажмите новое сочетание клавиш. Backspace — удалить сочетание, Esc — отменить."
 
 msgid "Cancel"
 msgstr "Отмена"
@@ -100,16 +100,16 @@ msgid "Keyboard shortcuts"
 msgstr "Сочетания клавиш"
 
 msgid "Click a row to change it."
-msgstr "Нажмите на строку, чтобы изменить её."
+msgstr "Нажмите на строку, чтобы изменить сочетание клавиш."
 
 msgid "Appearance"
 msgstr "Внешний вид"
 
 msgid "Show the percentage in the top bar"
-msgstr "Показывать проценты на верхней панели"
+msgstr "Показывать заряд в процентах на верхней панели"
 
 msgid "Show battery levels on screen when connecting"
-msgstr "Показывать заряд на экране при подключении"
+msgstr "Показывать уровень заряда при подключении наушников"
 
 msgid "Battery history"
 msgstr "История заряда"
