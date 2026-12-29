@@ -39,14 +39,15 @@ class Run:
             "XDG_DATA_HOME": str(home / ".local/share"), "XDG_STATE_HOME": str(home / ".local/state"),
             "GSETTINGS_BACKEND": "keyfile", "WAYLAND_DISPLAY": "wayland-test", "GDK_BACKEND": "wayland",
             "XDG_CURRENT_DESKTOP": "GNOME", "XDG_SESSION_TYPE": "wayland", "LC_ALL": "C.UTF-8",
-            "LIBGL_ALWAYS_SOFTWARE": "1", "NO_AT_BRIDGE": "1"}
+            "LIBGL_ALWAYS_SOFTWARE": "1", "NO_AT_BRIDGE": "1", "FAKE_LINK": str(folder / "link")}
         # The settings window is started by the bus, so the bus must only know the virtual screen.
         address = self.start("bus", ["dbus-daemon", "--session", "--nofork", "--print-address"], self.environment, True)
         self.environment |= {"DBUS_SESSION_BUS_ADDRESS": address, "DBUS_SYSTEM_BUS_ADDRESS": address}
         self.bus = Gio.DBusConnection.new_for_address_sync(
             address, Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION,
             None, None)
-        self.start("bluez", [sys.executable, ROOT / "tests/fake_desktop.py", "--no-notifications"], self.environment, True)
+        self.start("bluez", [sys.executable, ROOT / "tests/fake_desktop.py", "--no-notifications", "--stall-once"],
+                   self.environment, True)
         subprocess.run([ROOT / "install.sh"], env=self.environment, check=True, stdout=subprocess.DEVNULL)
         shutil.copy(ROOT / "tests/fake_helper.py",
                     home / f".local/share/gnome-shell/extensions/{UUID}/helper/budsd.py")
@@ -127,7 +128,11 @@ def check(run, picture):
         global._headphones = extension._indicator.toggle; 1""")
     run.wait("toggle is visible", lambda: run.evaluate("global._headphones.visible"))
     run.evaluate("global._headphones.emit('clicked', 0); 1")
-    run.wait("click connects and the battery arrives", lambda: run.state()["battery"]["left"]["level"] == 85)
+    run.wait("click connects in spite of a stall and the battery arrives", lambda: run.state()["battery"]["left"]["level"] == 85)
+    objects = run.call("org.bluez", "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects")[0]
+    if not any("org.bluez.MediaTransport1" in interfaces for interfaces in objects.values()):
+        raise SystemExit("FAIL the battery is shown but there is no sound: the link was held during the stall")
+    print("ok   with sound")
     run.wait("subtitle shows both earbuds", lambda: run.evaluate("global._headphones.subtitle") == "Left 85 · Right 72")
     run.evaluate("Main.panel.statusArea.quickSettings.menu.open(); 1")
     time.sleep(1)

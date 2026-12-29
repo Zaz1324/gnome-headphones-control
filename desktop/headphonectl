@@ -30,7 +30,8 @@ except ImportError:
     sys.exit("headphonectl needs PyGObject. Debian, Ubuntu: sudo apt install python3-gi · "
              "Fedora: sudo dnf install python3-gobject · Arch: sudo pacman -S python-gobject")
 
-from device import Headphones, basic_state, bluez, bluez_level, by_last_use, helper_path, load_last, paired, value
+from device import (CONNECT_ATTEMPTS, CONNECT_TIMEOUT_MS, RETRY_PAUSE_MS, Headphones, basic_state, bluez, bluez_level,
+                    by_last_use, has_audio, helper_path, load_last, paired, value)
 
 ORDER = ("anc", "adaptive", "off", "transparency")
 OURS = ("io.github.zaz1324.HeadphonesControl", "/io/github/zaz1324/HeadphonesControl",
@@ -195,23 +196,27 @@ def set_mode(wanted):
 
 
 def change_connection(connect):
-    _manager, found = find_headphones()
-    if connect and value(found[0], "Connected"):
+    manager, found = find_headphones()
+    if connect and value(found[0], "Connected") and has_audio(manager, found[0]):
         print(f"{value(found[0], 'Alias')} is already connected")
         return
     if connect:
-        proxy = (by_last_use(found, load_last()) or found)[0]
+        # Linked without sound: finish that one, it comes first.
+        proxy = found[0] if value(found[0], "Connected") else (by_last_use(found, load_last()) or found)[0]
     else:
         proxy = found[0]
         if not value(proxy, "Connected"):
             fail("nothing is connected")
-    for attempt in range(3 if connect else 1):
+    for attempt in range(CONNECT_ATTEMPTS if connect else 1, 0, -1):
         try:
-            proxy.call_sync("Connect" if connect else "Disconnect", None, Gio.DBusCallFlags.NONE, 45000, None)
+            proxy.call_sync("Connect" if connect else "Disconnect", None, Gio.DBusCallFlags.NONE, CONNECT_TIMEOUT_MS, None)
             break
         except GLib.Error as error:
-            if attempt == 2 or not connect:
+            if connect and "AlreadyConnected" in (Gio.DBusError.get_remote_error(error) or ""):
+                break                   # a headset without a music channel
+            if attempt == 1:
                 fail(f"could not {'connect' if connect else 'disconnect'}: {error.message}")
+            time.sleep(RETRY_PAUSE_MS / 1000)       # BlueZ needs a moment to drop the failed link
     print(f"{value(proxy, 'Alias')} {'connected' if connect else 'disconnected'}")
 
 

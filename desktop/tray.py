@@ -99,7 +99,7 @@ def level_lines(device):
 
 
 def status_line(device):
-    if device.connecting:
+    if device.connecting or (device.waiting_for_audio and not device.failed):
         return _("Connecting…")
     if device.failed:
         return _("Could not connect")

@@ -11,10 +11,12 @@ import time
 
 from gi.repository import Gio, GLib
 
-DEVICE, BATTERY = "org.bluez.Device1", "org.bluez.Battery1"
+DEVICE, BATTERY, TRANSPORT = "org.bluez.Device1", "org.bluez.Battery1", "org.bluez.MediaTransport1"
 ICONS = ("audio-headset", "audio-headphones")
 CONNECT_ATTEMPTS = 3
 CONNECT_TIMEOUT_MS = 45000
+RETRY_PAUSE_MS = 2000                   # BlueZ drops a failed link about this much later
+AUDIO_WAIT_SECONDS = 30                 # some headsets never open a music channel
 RESTART_SECONDS = (4, 10, 30, 60)       # then settle for BlueZ's own battery level
 STATE_DIR = pathlib.Path(os.environ.get("XDG_STATE_HOME") or pathlib.Path.home() / ".local/state") / "redmi-buds"
 PARTS = ("left", "right", "case", "single")
@@ -46,6 +48,12 @@ def paired(manager):
 
 def bluez_level(manager, proxy):
     return value(manager.get_interface(proxy.get_object_path(), BATTERY), "Percentage")
+
+
+def has_audio(manager, proxy):
+    """Connected only means linked; without this channel there is no sound."""
+    inside = proxy.get_object_path() + "/"
+    return any(o.get_object_path().startswith(inside) and o.get_interface(TRANSPORT) for o in manager.get_objects())
 
 
 def load_last():
@@ -80,6 +88,8 @@ class Headphones:
         self.connecting = self.failed = False
         self.proxy, self.address = None, None
         self._helper, self._restarts, self._restart_id, self._forwarded = None, 0, 0, None
+        self._audio_wait_id = self._retry_id = 0
+        self._attempt = None            # replaced by every new attempt, so an old answer can be told apart
         self._connected_now = set()
         self.last = load_last()
         self.manager = bluez()
@@ -96,6 +106,11 @@ class Headphones:
     @property
     def connected(self):
         return bool(value(self.proxy, "Connected"))
+
+    @property
+    def waiting_for_audio(self):
+        """Linked, but without sound so far."""
+        return bool(self._audio_wait_id)
 
     def others(self):
         return [p for p in paired(self.manager) if p.get_object_path() != self._path()]
@@ -140,12 +155,32 @@ class Headphones:
         if address != self.address:
             self.address = address
             self._stop()
+            self._stop_audio_wait()
             self.state, self._restarts = None, 0
             if address:
                 self.failed = False
-                self._start()
+                self._audio_wait_id = GLib.timeout_add_seconds(AUDIO_WAIT_SECONDS, self._audio_wait_over)
+        if self._audio_wait_id and has_audio(self.manager, self.proxy):
+            self._stop_audio_wait()
+            self.failed = False
+            self._start()
         self._forward_level()
         self.on_change()
+
+    # The helper's channel keeps the link up. While BlueZ is stuck on its way to
+    # the audio channel, that would stop it from dropping the link and starting over.
+    def _audio_wait_over(self):
+        if self.connecting:
+            return GLib.SOURCE_CONTINUE
+        self._audio_wait_id = 0
+        self._start()
+        self.on_change()
+        return GLib.SOURCE_REMOVE
+
+    def _stop_audio_wait(self):
+        if self._audio_wait_id:
+            GLib.source_remove(self._audio_wait_id)
+        self._audio_wait_id = 0
 
     def _forward_level(self):
         """For headphones without an open protocol, BlueZ's own reading is all there is."""
@@ -233,6 +268,7 @@ class Headphones:
         return self.send({"mode": modes[(modes.index(current) + 1) % len(modes) if current in modes else 0]})
 
     def disconnect(self):
+        self._stop_connecting()
         if self.proxy:
             self.proxy.call("Disconnect", None, Gio.DBusCallFlags.NONE, CONNECT_TIMEOUT_MS, None, None)
 
@@ -242,21 +278,40 @@ class Headphones:
         if not proxy or (self.connecting and attempt == 1):
             return
         self.connecting, self.failed = True, False
+        current = self._attempt = object()
+
+        def again():
+            self._retry_id = 0
+            if has_audio(self.manager, proxy):
+                self.connecting = False
+                self.on_change()
+            else:
+                self.connect(proxy, attempt + 1)
+            return GLib.SOURCE_REMOVE
 
         def done(source, result):
             try:
                 source.call_finish(result)
+                good = True
             except GLib.Error:
-                if not value(proxy, "Connected"):
-                    if attempt < CONNECT_ATTEMPTS:
-                        self.connect(proxy, attempt + 1)
-                        return
-                    self.failed = True
-            self.connecting = False
+                good = has_audio(self.manager, proxy)
+            if self._attempt is not current:
+                return                  # the user changed their mind
+            if not good and attempt < CONNECT_ATTEMPTS:
+                self._retry_id = GLib.timeout_add(RETRY_PAUSE_MS, again)
+                return
+            self.connecting, self.failed = False, not good
             self.on_change()
         proxy.call("Connect", None, Gio.DBusCallFlags.NONE, CONNECT_TIMEOUT_MS, None, done)
         self.on_change()
 
+    def _stop_connecting(self):
+        if self._retry_id:
+            GLib.source_remove(self._retry_id)
+        self._retry_id, self._attempt, self.connecting = 0, None, False
+
     def close(self):
         self.address = None
+        self._stop_connecting()
+        self._stop_audio_wait()
         self._stop()

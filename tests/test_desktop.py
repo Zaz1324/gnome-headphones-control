@@ -33,7 +33,7 @@ class Desktop(unittest.TestCase):
         daemon = self.start(["dbus-daemon", "--session", "--nofork", "--print-address"])
         address = daemon.stdout.readline().strip()
         self.environment = {**os.environ, "DBUS_SYSTEM_BUS_ADDRESS": address, "DBUS_SESSION_BUS_ADDRESS": address,
-                            "XDG_STATE_HOME": str(self.folder / "state"), "LC_ALL": "C.UTF-8", "LANGUAGE": ""}
+                            "XDG_STATE_HOME": str(self.folder / "state"), "LC_ALL": "C.UTF-8", "LANGUAGE": "", "FAKE_LINK": str(self.folder / "link")}
         fake = self.start([sys.executable, ROOT / "tests/fake_desktop.py", *self.fake], env=self.environment)
         self.assertEqual(fake.stdout.readline().strip(), "ready")
         self.bus = Gio.DBusConnection.new_for_address_sync(
@@ -211,8 +211,63 @@ class RetryingConnection(Desktop):
         self.wait(lambda: "Left: 85%" in self.menu(), "gave up after one attempt")
 
 
+class StalledConnection(Desktop):
+    """After boot or resume BlueZ can stop half way: linked, but no audio channel.
+
+    It starts over by itself once the link is free, so nothing of ours may hold it.
+    """
+    fake = ("--stall-once",)
+
+    def test_connect_waits_for_the_sound(self):
+        self.assertEqual(self.ctl("connect").stdout, "Redmi Buds 6 Lite connected\n")
+        self.assertIn("Left", self.ctl("status").stdout)
+
+    def test_tray_connects_with_sound(self):
+        self.tray()
+        self.click("Connect")
+        self.wait(lambda: "Redmi Buds 6 Lite: Connecting…" in self.menu() and "Disconnect" in self.menu(), "no link")
+        self.assertNotIn("Left: 85%", self.menu())
+        self.wait(lambda: "Left: 85%" in self.menu(), "the link was held without sound")
+        self.assertIn("Redmi Buds 6 Lite: Connected", self.menu())
+
+    def test_tray_leaves_the_link_alone_when_others_connect(self):
+        self.tray()
+        buds = ("org.bluez", "/org/bluez/hci0/dev_AA_BB_CC_00_00_01", "org.bluez.Device1", "Connect")
+        with self.assertRaises(GLib.Error):
+            self.call(*buds)
+        self.wait(lambda: "Connect" in self.menu(), "the link was held without sound")
+        self.call(*buds)
+        self.wait(lambda: "Left: 85%" in self.menu(), "no battery")
+
+    def test_disconnect_ends_the_attempts(self):
+        self.tray()
+        self.click("Connect")
+        self.wait(lambda: "Disconnect" in self.menu(), "no link")
+        self.click("Disconnect")
+        self.wait(lambda: "Redmi Buds 6 Lite: Not connected" in self.menu(), "still trying")
+        time.sleep(3)
+        self.assertIn("Redmi Buds 6 Lite: Not connected", self.menu())
+
+
+class WithoutMusic(Desktop):
+    """Some headsets only carry calls and never open an audio channel."""
+    fake = ("--no-music",)
+
+    def test_battery_arrives_after_the_wait(self):
+        file = self.app / "device.py"
+        code = file.read_text()
+        self.assertIn("AUDIO_WAIT_SECONDS = 30", code)
+        file.write_text(code.replace("AUDIO_WAIT_SECONDS = 30", "AUDIO_WAIT_SECONDS = 2"))
+        self.tray()
+        self.click("Connect")
+        self.wait(lambda: "Redmi Buds 6 Lite: Connecting…" in self.menu() and "Disconnect" in self.menu(), "no link")
+        self.wait(lambda: "Left: 85%" in self.menu(), "no battery")
+        self.assertIn("Redmi Buds 6 Lite: Connected", self.menu())
+
+
 for name in [n for n in dir(Desktop) if n.startswith("test_")]:
-    setattr(RetryingConnection, name, None)         # once is enough
+    for case in (RetryingConnection, StalledConnection, WithoutMusic):
+        setattr(case, name, None)                   # once is enough
 
 
 if __name__ == "__main__":

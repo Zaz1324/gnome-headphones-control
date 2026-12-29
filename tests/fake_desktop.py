@@ -5,6 +5,8 @@
 Everything around the headphones can be tried this way without Bluetooth.
 """
 import json
+import os
+import pathlib
 import sys
 
 from gi.repository import Gio, GLib
@@ -36,6 +38,9 @@ LOCALE_XML = """<node><interface name="org.freedesktop.locale1">
   <property name="X11Model" type="s" access="read"/><property name="X11Options" type="s" access="read"/>
 </interface></node>"""
 
+TRANSPORT = "org.bluez.MediaTransport1"
+STALL_MS, DROP_MS = 2000, 1500
+
 DEVICES = [("AA:BB:CC:00:00:01", "Redmi Buds 6 Lite", "audio-headset", 80),
            ("AA:BB:CC:00:00:02", "WH-1000XM4", "audio-headphones", None),
            ("AA:BB:CC:00:00:03", "Some Keyboard", "input-keyboard", 50)]
@@ -45,6 +50,7 @@ class Desktop:
     def __init__(self, panel=True, notifications=True):
         self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
         self.devices, self.registered, self.shown, self.failures = {}, [], [], 0
+        self.stalls, self.music, self.audio = 0, True, set()
         for address, name, icon, level in DEVICES:
             path = "/org/bluez/hci0/dev_" + address.replace(":", "_")
             self.devices[path] = {"Address": GLib.Variant("s", address), "Alias": GLib.Variant("s", name),
@@ -54,7 +60,8 @@ class Desktop:
             for interface in Gio.DBusNodeInfo.new_for_xml(DEVICE_XML).interfaces:
                 if level is not None or not interface.name.endswith("Battery1"):
                     self.bus.register_object(path, interface, self.device_call, self.device_get, None)
-        self.export("/", MANAGER_XML, lambda *_: ({p: self.interfaces(p) for p in self.devices},))
+        self.export("/", MANAGER_XML, lambda *_: (
+            {p: self.interfaces(p) for p in self.devices} | {self.channel(p): {TRANSPORT: {}} for p in self.audio},))
         self.own("org.bluez")
         if notifications:
             self.export("/org/freedesktop/Notifications", NOTIFY_XML, self.notify)
@@ -98,10 +105,57 @@ class Desktop:
             self.failures -= 1
             invocation.return_dbus_error("org.bluez.Error.Failed", "br-connection-page-timeout")
             return
-        self.devices[path]["Connected"] = GLib.Variant("b", method == "Connect")
+        if method == "Connect" and self.devices[path]["Connected"].unpack() and path not in self.audio:
+            invocation.return_dbus_error("org.bluez.Error.Failed", "br-connection-busy")
+            return
+        if method == "Connect" and self.stalls:
+            self.stalls -= 1
+            self.link(path, True)
+            GLib.timeout_add(STALL_MS, self.stalled, path, invocation)
+            return
+        if method == "Disconnect":
+            self.sound(path, False)
+        self.link(path, method == "Connect")
+        if method == "Connect" and self.music:
+            self.sound(path, True)
+        invocation.return_value(None)
+
+    def link(self, path, up):
+        self.devices[path]["Connected"] = GLib.Variant("b", up)
         self.bus.emit_signal(None, path, "org.freedesktop.DBus.Properties", "PropertiesChanged", GLib.Variant(
             "(sa{sv}as)", ("org.bluez.Device1", {"Connected": self.devices[path]["Connected"]}, [])))
-        invocation.return_value(None)
+
+    @staticmethod
+    def channel(path):
+        return path + "/sep1/fd0"
+
+    def sound(self, path, on):
+        if on == (path in self.audio):
+            return
+        (self.audio.add if on else self.audio.discard)(path)
+        name, signature, value = ("InterfacesAdded", "(oa{sa{sv}})", {TRANSPORT: {}}) if on else \
+            ("InterfacesRemoved", "(oas)", [TRANSPORT])
+        self.bus.emit_signal(None, "/", "org.freedesktop.DBus.ObjectManager", name,
+                             GLib.Variant(signature, (self.channel(path), value)))
+
+    def stalled(self, path, invocation):
+        """BlueZ gives up on the audio channel. It drops the link a little later, unless a program still uses it."""
+        invocation.return_dbus_error("org.bluez.Error.Failed", "br-connection-create-socket")
+
+        def drop():
+            if not self.link_in_use():
+                self.link(path, False)
+            return GLib.SOURCE_REMOVE
+        GLib.timeout_add(DROP_MS, drop)
+        return GLib.SOURCE_REMOVE
+
+    @staticmethod
+    def link_in_use():
+        """fake_helper.py leaves its process number here."""
+        try:
+            return pathlib.Path("/proc", pathlib.Path(os.environ["FAKE_LINK"]).read_text()).exists()
+        except (KeyError, OSError):
+            return False
 
     def watcher(self, method, arguments):
         if method == "RegisterStatusNotifierItem":
@@ -123,5 +177,8 @@ if __name__ == "__main__":
         desktop.add_locale()
     if "--fail-once" in sys.argv:
         desktop.failures = 1
+    if "--stall-once" in sys.argv:
+        desktop.stalls = 1
+    desktop.music = "--no-music" not in sys.argv
     print("ready", flush=True)
     GLib.MainLoop().run()
