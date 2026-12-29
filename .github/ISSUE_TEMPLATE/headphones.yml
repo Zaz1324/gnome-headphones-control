@@ -1,11 +1,26 @@
 name: Headphone report
-description: A model works, does not work, or is missing from the list
+description: A model does not work, works only partly, or is missing from the list
 labels: [headphones]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        **Does everything work?** Then please [record your headphones](https://github.com/Zaz1324/gnome-headphones-control/blob/main/CONTRIBUTING.md#record-your-headphones) and send the file as a pull request. It needs no coding and keeps your model working.
   - type: input
     id: model
     attributes:
       label: Brand and model
+      placeholder: Sony WH-1000XM4
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: |
+        Output of `python3 tools/record.py "Brand Model"`, from "copy from here" to "to here".
+        If you cannot run it, write your distribution and GNOME version instead.
+      render: text
     validations:
       required: true
   - type: checkboxes

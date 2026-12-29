@@ -1,0 +1,17 @@
+name: Translation
+description: A text is wrong or sounds odd in your language
+labels: [documentation]
+body:
+  - type: input
+    id: language
+    attributes:
+      label: Language
+    validations:
+      required: true
+  - type: textarea
+    id: texts
+    attributes:
+      label: What should it say?
+      description: The text you see now, and how you would say it. Several at once are fine. The files are in `extension/po/`.
+    validations:
+      required: true

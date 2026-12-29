@@ -1,7 +1,61 @@
 # Contributing
 
-Everyone can contribute: bug fixes, new headphones, translations, documentation.
+Everyone can contribute: headphones, bug fixes, translations, documentation.
 English is preferred, Turkish is fine too. *Türkçe de yazabilirsin.*
+
+| You have | You can | Coding |
+|---|---|---|
+| Headphones from the [supported list](README.md#supported-headphones) | [Record your model](#record-your-headphones) | no |
+| Headphones that are not in the list | [Report them](https://github.com/Zaz1324/gnome-headphones-control/issues/new/choose), or [add the brand](#adding-a-brand) | no / yes |
+| Another first language | [Check a translation](#adding-a-language) | no |
+| Another distribution, or GNOME 49 | Try it and report what happens | no |
+
+What is needed most is in [WANTED.md](WANTED.md).
+
+## Record your headphones
+
+Most drivers were written without the headphones at hand. You have them, so you can find out whether the driver
+is right. One command tries everything and writes a small file. From then on the tests replay that file on every
+change, so your model keeps working.
+
+It takes about five minutes. You need Linux with Python 3 and BlueZ (`bluetoothctl`), but not GNOME.
+
+1. Fork the repository on GitHub, then:
+   ```bash
+   git clone https://github.com/YOUR-NAME/gnome-headphones-control.git
+   cd gnome-headphones-control
+   git switch -c my-headphones
+   ```
+2. Connect your headphones. If you use the extension, turn it off for a moment, because only one program can
+   talk to the headphones:
+   ```bash
+   gnome-extensions disable headphones-control@zaz1324.github.io
+   ```
+3. Start the recording with your brand and model:
+   ```bash
+   python3 tools/record.py "Sony WH-1000XM4"
+   ```
+   It shows the battery, switches through the noise modes and asks you whether each one was right.
+   Answer what you really see and hear.
+4. **Everything was right:** there is a new file in `recordings/`. Look at it, then send it:
+   ```bash
+   python3 -m unittest discover -s tests
+   git add recordings
+   git commit -m "Record Sony WH-1000XM4"
+   git push -u origin my-headphones
+   ```
+   and open a pull request.
+
+   **Something was wrong, or nothing answered:** the command prints a short report instead. Paste it into a
+   [headphone report](https://github.com/Zaz1324/gnome-headphones-control/issues/new/choose). This is just as useful.
+5. Turn the extension on again:
+   ```bash
+   gnome-extensions enable headphones-control@zaz1324.github.io
+   ```
+
+**Privacy.** The file holds the model, your system versions, the Bluetooth services of the headphones and only those
+messages the result depends on. Serial numbers and other text are blanked where possible, and the command shows
+you any text that is left. It stops if a Bluetooth address would remain. Nothing is sent anywhere by itself.
 
 ## Sending code
 
@@ -11,10 +65,6 @@ English is preferred, Turkish is fine too. *Türkçe de yazabilirsin.*
 
 Nobody else writes to `main` directly. Every pull request goes through the automatic tests and is merged
 once the owner ([Zaz1324](https://github.com/Zaz1324)) approves it.
-
-You can help without writing code:
-[report how your headphones do](https://github.com/Zaz1324/gnome-headphones-control/issues/new/choose).
-Only the Redmi Buds 6 Lite has been tested on real hardware, so every report is useful.
 
 ## Trying it out
 
@@ -33,14 +83,16 @@ For interface changes run `./install.sh`, then log out and back in.
 1. Add a file to `extension/helper/drivers/` with a subclass of `Driver` from `base.py`.
    The shortest example is `moondrop.py`.
 2. Add the class to `BRANDS` in `drivers/__init__.py`.
-3. Add tests to `tests/`, with data recorded from a real device if you can.
-4. Add the model to the table in `README.md`. Say so if you could not try it.
+3. Add tests to `tests/`.
+4. If you have the headphones, [record them](#record-your-headphones). The recording is the best test there is.
+5. Add the model to the table in `README.md`. If you could not try it, add it to `WANTED.md` too.
 
 ## Adding a language
 
 The interface follows the system language. Copy `extension/po/tr.po` to `extension/po/<language code>.po`
 and translate the `msgstr` lines, or correct an existing file.
 Keep placeholders such as `{n}` and `{name}`. The tests tell you if a text is missing.
+Only Turkish has been checked by a native speaker, so reading through an existing file helps a lot.
 
 ## Rules
 
