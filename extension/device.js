@@ -7,9 +7,12 @@ import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
 
 const DEVICE = 'org.bluez.Device1';
 const BATTERY = 'org.bluez.Battery1';
+const TRANSPORT = 'org.bluez.MediaTransport1';
 const ICONS = ['audio-headset', 'audio-headphones'];
 const CONNECT_ATTEMPTS = 3;
 const CONNECT_TIMEOUT_MS = 45000;
+const RETRY_PAUSE_MS = 2000;               // BlueZ drops a failed link about this much later
+const AUDIO_WAIT_SECONDS = 30;             // some headsets never open a music channel
 const RESTART_SECONDS = [4, 10, 30, 60];    // then settle for BlueZ's own battery level
 
 Gio._promisify(Gio.DBusObjectManagerClient, 'new_for_bus');
@@ -55,6 +58,11 @@ export class Headphones extends EventEmitter {
 
     get connected() {
         return property(this._proxy, 'Connected') ?? false;
+    }
+
+    /** Linked, but without sound so far. */
+    get waitingForAudio() {
+        return !!this._audioWaitId;
     }
 
     /** Levels last seen on the current device, by part. */
@@ -110,17 +118,48 @@ export class Headphones extends EventEmitter {
         if (address !== this._address) {
             this._address = address;
             this._stopHelper();
+            this._stopAudioWait();
             this.state = null;
             this._restarts = 0;
             if (address) {
                 this.failed = false;
                 this._announce = !initial;
                 this._settings.set_string('last-device', address);
-                this._startHelper();
+                this._waitForAudio();
             }
+        }
+        if (this._audioWaitId && this._hasAudio(this._proxy)) {
+            this._stopAudioWait();
+            this.failed = false;
+            this._startHelper();
         }
         this._forwardLevel();
         this.emit('changed');
+    }
+
+    _hasAudio(proxy) {
+        const inside = `${proxy.g_object_path}/`;
+        return this._manager.get_objects().some(object =>
+            object.get_object_path().startsWith(inside) && object.get_interface(TRANSPORT));
+    }
+
+    // The helper's channel keeps the link up. While BlueZ is stuck on its way to
+    // the audio channel, that would stop it from dropping the link and starting over.
+    _waitForAudio() {
+        this._audioWaitId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, AUDIO_WAIT_SECONDS, () => {
+            if (this.connecting)
+                return GLib.SOURCE_CONTINUE;
+            this._audioWaitId = 0;
+            this._startHelper();
+            this.emit('changed');
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _stopAudioWait() {
+        if (this._audioWaitId)
+            GLib.source_remove(this._audioWaitId);
+        this._audioWaitId = 0;
     }
 
     // For headphones without an open protocol, BlueZ's own reading is all there is.
@@ -251,11 +290,10 @@ export class Headphones extends EventEmitter {
         this.connecting = true;
         this.failed = false;
         this.emit('changed');
-        const connected = () => property(proxy, 'Connected');
         try {
             // The first attempt after boot or resume can stall inside BlueZ's
             // service lookup; the next one skips that step and goes through.
-            for (let i = 0; i < CONNECT_ATTEMPTS && !connected(); i++) {
+            for (let i = 0; i < CONNECT_ATTEMPTS && !this._hasAudio(proxy); i++) {
                 try {
                     // eslint-disable-next-line no-await-in-loop
                     await this._call(proxy, 'Connect');
@@ -263,9 +301,14 @@ export class Headphones extends EventEmitter {
                 } catch (e) {
                     if (this._cancellable.is_cancelled())
                         return;
-                    if (i === CONNECT_ATTEMPTS - 1 && !connected()) {
+                    if (this._hasAudio(proxy))
+                        break;
+                    if (i === CONNECT_ATTEMPTS - 1) {
                         this.failed = true;
                         this._report(e);
+                    } else {
+                        // eslint-disable-next-line no-await-in-loop
+                        await this._pause(RETRY_PAUSE_MS);
                     }
                 }
             }
@@ -274,6 +317,16 @@ export class Headphones extends EventEmitter {
             if (!this._cancellable.is_cancelled())
                 this.emit('changed');
         }
+    }
+
+    _pause(ms) {
+        return new Promise(resolve => {
+            this._pauseId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+                this._pauseId = 0;
+                resolve();
+                return GLib.SOURCE_REMOVE;
+            });
+        });
     }
 
     _call(proxy, method) {
@@ -289,6 +342,10 @@ export class Headphones extends EventEmitter {
         this._cancellable.cancel();
         this._address = null;
         this._stopHelper();
+        this._stopAudioWait();
+        if (this._pauseId)
+            GLib.source_remove(this._pauseId);
+        this._pauseId = 0;
         this._managerIds?.forEach(id => this._manager.disconnect(id));
         this._managerIds = null;
         this._manager = null;

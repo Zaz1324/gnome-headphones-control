@@ -22,7 +22,7 @@ msgid "Press and hold"
 msgstr "ضغط مطوّل"
 
 msgid "None"
-msgstr "بدون"
+msgstr "لا شيء"
 
 msgid "Play / pause"
 msgstr "تشغيل / إيقاف مؤقت"
@@ -58,7 +58,7 @@ msgid "Transparency ↔ off"
 msgstr "شفافية ↔ إيقاف"
 
 msgid "Next noise mode"
-msgstr "وضع الضوضاء التالي"
+msgstr "وضع التحكم في الضوضاء التالي"
 
 msgid "Noise cancelling"
 msgstr "عزل الضوضاء"
@@ -76,7 +76,7 @@ msgid "Connect / disconnect"
 msgstr "اتصال / قطع الاتصال"
 
 msgid "Press the new keys. Backspace clears the shortcut, Esc cancels."
-msgstr "اضغط المفاتيح الجديدة. Backspace يمسح الاختصار و Esc يلغي."
+msgstr "اضغط مفاتيح الاختصار الجديد. اضغط Backspace لمسح الاختصار أو Esc لإلغاء التغيير."
 
 msgid "Cancel"
 msgstr "إلغاء"
@@ -85,13 +85,13 @@ msgid "Touch"
 msgstr "اللمس"
 
 msgid "Modes that press and hold goes through"
-msgstr "أوضاع الضغط المطوّل"
+msgstr "الأوضاع التي تتنقّل بينها بالضغط المطوّل"
 
 msgid "Touch controls can only be changed on Redmi Buds for now."
-msgstr "يمكن تغيير التحكم باللمس في Redmi Buds فقط حاليًا."
+msgstr "يمكن حاليًا تخصيص إيماءات اللمس لسماعات Redmi Buds فقط."
 
 msgid "Connect the headphones to change their touch controls."
-msgstr "صِل السماعات لتغيير التحكم باللمس."
+msgstr "صِل السماعات لتخصيص إيماءات اللمس."
 
 msgid "Shortcuts"
 msgstr "الاختصارات"
@@ -100,22 +100,22 @@ msgid "Keyboard shortcuts"
 msgstr "اختصارات لوحة المفاتيح"
 
 msgid "Click a row to change it."
-msgstr "انقر على سطر لتغييره."
+msgstr "انقر على صف الاختصار الذي تريد تغييره."
 
 msgid "Appearance"
 msgstr "المظهر"
 
 msgid "Show the percentage in the top bar"
-msgstr "إظهار النسبة في الشريط العلوي"
+msgstr "إظهار نسبة شحن البطارية في الشريط العلوي"
 
 msgid "Show battery levels on screen when connecting"
-msgstr "إظهار البطارية على الشاشة عند الاتصال"
+msgstr "عرض مستويات الشحن على الشاشة عند الاتصال بالسماعات"
 
 msgid "Battery history"
 msgstr "سجل البطارية"
 
 msgid "Fills up as you use your headphones."
-msgstr "يمتلئ مع استخدامك للسماعات."
+msgstr "تظهر قراءات البطارية هنا أثناء استخدام السماعات."
 
 msgid "Left"
 msgstr "اليسرى"
@@ -166,13 +166,13 @@ msgid "Connect to {name}"
 msgstr "الاتصال بـ {name}"
 
 msgid "Connected"
-msgstr "متصل"
+msgstr "متصلة"
 
 msgid "Not connected, last seen levels"
-msgstr "غير متصل، آخر قيم مسجلة"
+msgstr "غير متصلة · آخر مستويات الشحن المسجّلة"
 
 msgid "not seen yet"
-msgstr "لا بيانات بعد"
+msgstr "لا توجد قراءة بعد"
 
 msgid "charging"
 msgstr "قيد الشحن"

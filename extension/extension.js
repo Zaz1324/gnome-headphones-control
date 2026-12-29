@@ -214,6 +214,8 @@ class RedmiHeadphonesToggle extends QuickMenuToggle {
             return _('Connecting…');
         if (device.failed)
             return _('Could not connect');
+        if (device.waitingForAudio)
+            return _('Connecting…');
         const {left, right, single} = device.state?.battery ?? {};
         if (single)
             return percent(single.level);
